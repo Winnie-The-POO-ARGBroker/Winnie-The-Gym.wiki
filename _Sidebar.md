@@ -1,0 +1,26 @@
+## 🏋️ Winnie The Gym
+
+**🏠 [Inicio](Home)**
+
+---
+
+**📐 Arquitectura**
+- [Sistema](Arquitectura-del-Sistema)
+- [Base de Datos](Base-de-Datos)
+- [Módulos](Modulos-del-Sistema)
+- [Roles y Permisos](Roles-y-Permisos)
+
+**⚙️ Features**
+- [Sistema QR](Sistema-QR)
+- [WebSockets y Aforo](WebSockets-y-Aforo)
+- [API Reference](API-Reference)
+
+**📋 Gestión**
+- [Product Backlog](Product-Backlog)
+- [Ceremonias Scrum](Ceremonias-Scrum)
+- [Estrategia de Branching](Estrategia-de-Branching)
+- [Definition of Done](Definition-of-Done)
+
+**🚀 Guías**
+- [Guía de Setup](Guia-de-Setup)
+- [Variables de Entorno](Variables-de-Entorno)

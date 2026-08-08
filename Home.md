@@ -1,1 +1,106 @@
-Welcome to the Winnie-The-Gym wiki!
+<h1 align="center">🏋️ Winnie The Gym</h1>
+
+<p align="center">
+  <strong>Sistema web de gestión integral para gimnasios</strong><br/>
+  Proyecto académico — ISPC · Tecnicatura Superior en Desarrollo de Software · FullStack II · 2026
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Estado-En%20Desarrollo-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Metodología-Scrum-6DB33F?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Sprints-3%20semanas-purple?style=for-the-badge" />
+</p>
+
+---
+
+## 🎯 ¿Qué es Winnie The Gym?
+
+Winnie The Gym es una aplicación web centralizada que resuelve el problema de los gimnasios que operan con sistemas desconectados y registros manuales. Centraliza la gestión de socios, membresías, clases grupales y control de acceso mediante códigos QR dinámicos, con monitoreo de aforo en tiempo real.
+
+---
+
+## 🛠️ Stack Tecnológico
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
+  <img src="https://img.shields.io/badge/TailwindCSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
+  <img src="https://img.shields.io/badge/Django-092E20?style=for-the-badge&logo=django&logoColor=white" />
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white" />
+  <img src="https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white" />
+  <img src="https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white" />
+  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" />
+</p>
+
+---
+
+## 👥 Equipo
+
+| Integrante | GitHub | Roles |
+|---|---|---|
+| Rodrigo Valdez | [@MrForii](https://github.com/MrForii) | Dev Backend · Dev Frontend · UX/UI |
+| Magali Bechis | [@MagaBechis](https://github.com/MagaBechis) | Scrum Master · Dev Frontend · QA Tester |
+| Gianna Giavarini | [@giannagiava](https://github.com/giannagiava) | Dev Backend · Dev Frontend · Datos |
+| Franco Arce | [@Franco-Arce](https://github.com/Franco-Arce) | Dev Backend · Datos |
+| Gisele Lavisse | [@gigilvsarg](https://github.com/gigilvsarg) | Dev Frontend · QA Tester |
+| Jimena Gallegillo | [@Jimenna](https://github.com/Jimenna) | Dev Frontend · QA Tester |
+
+---
+
+## ✨ Funcionalidades MVP
+
+| Feature | Descripción | Estado |
+|---|---|---|
+| 👤 Gestión de socios | CRUD completo de miembros | 🔄 En desarrollo |
+| 💳 Membresías y pagos | Planes, suscripciones, historial | 🔄 En desarrollo |
+| 📅 Clases grupales | Agenda, cupo, reservas | 🔄 En desarrollo |
+| 🔐 Acceso QR dinámico | Validación en menos de 2 segundos | 🔄 En desarrollo |
+| 📊 Aforo en tiempo real | Dashboard con WebSockets | 🔄 En desarrollo |
+| 📝 Logs de auditoría | Registros en MongoDB | 🔄 En desarrollo |
+| 📄 Reportes PDF/CSV | Exportación de datos | 🔄 En desarrollo |
+| 🔑 Auth multi-rol | JWT + Google OAuth | 🔄 En desarrollo |
+
+---
+
+## 🚀 Inicio Rápido
+
+```bash
+# Clonar el repositorio
+git clone https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym.git
+cd Winnie-The-Gym
+
+# Configurar variables de entorno
+cp .env.example .env
+# Editar .env con tus valores
+
+# Levantar todos los servicios
+docker compose up
+```
+
+> ⚠️ Necesitás tener Docker y Docker Compose instalados. Ver la [Guía de Setup](Guia-de-Setup) para instrucciones completas.
+
+---
+
+## 📚 Navegación de la Wiki
+
+| Sección | Descripción |
+|---|---|
+| [🏗️ Arquitectura del Sistema](Arquitectura-del-Sistema) | Visión técnica completa, capas, decisiones de diseño |
+| [📦 Módulos del Sistema](Modulos-del-Sistema) | Cada app de Django y su responsabilidad |
+| [🔐 Roles y Permisos](Roles-y-Permisos) | Admin, Receptionist y Member — qué puede hacer cada uno |
+| [📱 Sistema QR](Sistema-QR) | Cómo funciona el motor de acceso con QR dinámicos |
+| [⚡ WebSockets y Aforo](WebSockets-y-Aforo) | Monitoreo de ocupación en tiempo real |
+| [🚀 Guía de Setup](Guia-de-Setup) | Cómo correr el proyecto localmente |
+| [🔒 Variables de Entorno](Variables-de-Entorno) | Referencia de todas las variables de configuración |
+| [🌿 Estrategia de Branching](Estrategia-de-Branching) | Flujo de trabajo con Git |
+| [✅ Definition of Done](Definition-of-Done) | Criterios de finalización de tareas |
+| [📋 Product Backlog](Product-Backlog) | User stories y prioridades |
+| [🗄️ Base de Datos](Base-de-Datos) | Esquema de base de datos |
+| [🔌 API Reference](API-Reference) | Referencia completa de endpoints |
+
+---
+
+## 🔗 Repositorio Principal
+
+[![GitHub](https://img.shields.io/badge/GitHub-Winnie--The--Gym-181717?style=for-the-badge&logo=github)](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym)
