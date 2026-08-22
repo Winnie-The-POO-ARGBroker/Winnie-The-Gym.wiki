@@ -93,7 +93,8 @@ docker compose up
 | [⚡ WebSockets y Aforo](WebSockets-y-Aforo) | Monitoreo de ocupación en tiempo real |
 | [🚀 Guía de Setup](Guia-de-Setup) | Cómo correr el proyecto localmente |
 | [🔒 Variables de Entorno](Variables-de-Entorno) | Referencia de todas las variables de configuración |
-| [🌿 Estrategia de Branching](Estrategia-de-Branching) | Flujo de trabajo con Git |
+| [🏗️ Estructura de Trabajo](Estructura-de-Trabajo) | Estrategia de ramas, convenciones y roles del equipo en el repositorio |
+| [🌿 Estrategia de Branching](Estrategia-de-Branching) | Flujo de trabajo con Git — referencia técnica completa |
 | [✅ Definition of Done](Definition-of-Done) | Criterios de finalización de tareas |
 | [📋 Product Backlog](Product-Backlog) | User stories y prioridades |
 | [🗄️ Base de Datos](Base-de-Datos) | Esquema de base de datos |

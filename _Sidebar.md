@@ -18,6 +18,7 @@
 **📋 Gestión**
 - [Product Backlog](Product-Backlog)
 - [Ceremonias Scrum](Ceremonias-Scrum)
+- [Estructura de Trabajo](Estructura-de-Trabajo)
 - [Estrategia de Branching](Estrategia-de-Branching)
 - [Definition of Done](Definition-of-Done)
 - [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion)
