@@ -100,6 +100,7 @@ docker compose up
 | [🔌 API Reference](API-Reference) | Referencia completa de endpoints |
 | [📋 Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion) | Versionado, componentes, baseline y control de cambios |
 | [📝 CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
+| [📝 Templates y Convenciones](Templates-y-Convenciones) | Templates de PR e Issues, convenciones de commits y nomenclatura |
 
 ---
 

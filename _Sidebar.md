@@ -22,6 +22,7 @@
 - [Definition of Done](Definition-of-Done)
 - [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion)
 - [CHANGELOG](CHANGELOG)
+- [Templates y Convenciones](Templates-y-Convenciones)
 
 **🚀 Guías**
 - [Guía de Setup](Guia-de-Setup)

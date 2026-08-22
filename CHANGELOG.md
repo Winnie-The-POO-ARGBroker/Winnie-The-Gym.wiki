@@ -1,79 +1,90 @@
 # Changelog
 
-All notable changes to Winnie The Gym are documented here.
-Format based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
-Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [Unreleased]
-### In Progress
-- `feature/socios-membresias` — Socios lifecycle, membresías CRUD, QR access fix
+Todos los cambios significativos de Winnie The Gym se documentan aquí.
+Formato basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Versionado según [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [0.4.0] — 2026-08-22
-### Added
-- Role-based dashboard UI: different views for administrador, recepcionista, socio
-- App layout system: AppLayout, Sidebar with navigation, TopBar with live indicator
-- UI component library: Button (4 variants), Badge (5 variants), Avatar, Skeleton, CircularProgress, WinnieLogo
-- Dashboard widgets: AforoCard, MovementList, AlertList, ClassCapacityList — all with loading/skeleton states
-- Dev-only role switcher in dashboard (hidden via `import.meta.env.DEV`)
-- ProtectedRoute with accessToken + is_profile_complete guards
-- PublicRoute redirecting authenticated users away from /login
-- Design tokens system (tokens.js + Tailwind semantic aliases)
-- Theme store (Zustand): dark/light toggle, persisted in localStorage
+## [Sin publicar]
+### En desarrollo
+- `feature/socios-membresias` — Gestión de socios y membresías, fix de acceso QR (@MrForii)
 
-### Fixed
-- VITE_API_URL hardcoded to localhost — now uses relative /api (Docker-compatible)
-- GoogleOAuthProvider placement in component tree
-- .env.example: added SMTP, QR_SECRET_KEY, QR_TOKEN_EXPIRATION_SECONDS variables
+---
 
-### Changed
-- api.js: baseURL uses VITE_API_URL env var or falls back to /api (relative)
-- docker-compose.yml: VITE_API_URL corrected to /api
+## [0.4.0] — 2026-08-21
+**PR #10** · `feature/dashboard` → `develop` · @MagaBechis
+
+### Agregado
+- Dashboard con vistas diferenciadas por rol: Administrador, Recepcionista y Socio
+- Sistema de layout: AppLayout, Sidebar con navegación, TopBar con indicador LIVE
+- Librería de componentes UI: Button (4 variantes), Badge (5 variantes), Avatar, Skeleton, CircularProgress, WinnieLogo
+- Widgets de dashboard: AforoCard, MovementList, AlertList, ClassCapacityList — todos con loading/skeleton states
+- Selector de rol para desarrollo (oculto en producción via `import.meta.env.DEV`)
+- ProtectedRoute con guards de `accessToken` y `is_profile_complete`
+- PublicRoute que redirige usuarios autenticados lejos de `/login`
+- Sistema de design tokens (`tokens.js` + aliases semánticos en Tailwind)
+- Theme store (Zustand): toggle claro/oscuro, persistido en localStorage
+
+### Corregido
+- `VITE_API_URL` hardcodeado a `localhost` — reemplazado por `/api` relativa (compatible con Docker)
+- Posición de `GoogleOAuthProvider` en el árbol de componentes
+- Guard de `is_profile_complete` faltante en `ProtectedRoute`
+- `.env.example`: agregadas variables `EMAIL_*`, `QR_SECRET_KEY`, `QR_TOKEN_EXPIRATION_SECONDS`
+
+### Modificado
+- `api.js`: `baseURL` usa `VITE_API_URL` o cae a `/api` relativa
+- `docker-compose.yml`: `VITE_API_URL` corregido a `/api`
 
 ---
 
 ## [0.3.0] — 2026-08-13
-### Added
-- Custom User model: email as USERNAME_FIELD, rol field (administrador/recepcionista/socio), google_id, foto, is_profile_complete
-- Google OAuth login via django-allauth + dj-rest-auth (endpoint: POST /api/auth/social/google/)
-- JWT authentication: access token 60min, refresh token 7 days (SimpleJWT)
-- CompleteProfileView: POST /api/auth/complete-profile/ — creates Socio record and marks profile complete
-- ProfileView: GET/PATCH /api/auth/profile/
-- Auth store (Zustand): user, accessToken, refreshToken with localStorage persistence
-- LoginPage: Google Sign-In button with @react-oauth/google
-- CompleteProfilePage: onboarding form with Zod validation
-- ProfilePage: view and edit user profile
-- ComingSoonPage: placeholder for unbuilt sections
-- Sonner toast library for user-facing notifications
-- Tests: CompleteProfileView, ProfileView (9 test cases)
+**PR #2** · `feature/auth-google-oauth` → `develop` · @MrForii
 
-### Fixed
-- allauth MultipleObjectsReturned: resolved by using single source of Google config (APP in settings only)
-- 404 on ProfileView when no Socio linked to user
+### Agregado
+- Modelo de usuario custom: `email` como `USERNAME_FIELD`, campo `rol` (administrador/recepcionista/socio), `google_id`, `foto`, `is_profile_complete`
+- Login con Google OAuth via django-allauth + dj-rest-auth (`POST /api/auth/social/google/`)
+- Autenticación JWT: access token 60 min, refresh token 7 días (SimpleJWT)
+- `CompleteProfileView`: `POST /api/auth/complete-profile/` — crea registro Socio y marca perfil completo
+- `ProfileView`: `GET/PATCH /api/auth/profile/`
+- Auth store (Zustand): `user`, `accessToken`, `refreshToken` con persistencia en `localStorage`
+- `LoginPage`: botón de Google Sign-In con `@react-oauth/google`
+- `CompleteProfilePage`: formulario de onboarding con validación Zod
+- `ProfilePage`: vista y edición del perfil de usuario
+- `ComingSoonPage`: placeholder para secciones en construcción
+- Librería Sonner para notificaciones toast al usuario
+- Tests: `CompleteProfileView`, `ProfileView` (9 casos de prueba)
+
+### Corregido
+- `MultipleObjectsReturned` de allauth: resuelto usando una única fuente de configuración de Google (solo APP en settings, no SocialApp en DB)
+- Error 404 en `ProfileView` cuando el usuario no tiene Socio vinculado
 
 ---
 
 ## [0.2.0] — 2026-08-10
-### Added
-- Dynamic QR token engine: custom HMAC-SHA256 implementation with 30-second expiry
-- Redis atomic anti-replay protection via SET NX (cache.add)
-- AccessLog model in PostgreSQL: timestamp, user, status, denial_reason, qr_jti
-- MongoDB audit logging: async daemon thread for non-blocking log writes
-- Endpoints: GET /api/access/qr/generate/, POST /api/access/qr/scan/, GET /api/access/logs/
-- IsReceptionistOrAdmin permission class
-- has_active_membership() service (fail-closed stub — pending real membership integration)
-- Email notifications: welcome, access notification, expiry warning (apps/access/emails.py)
-- Tests: QR generation, tamper detection, replay attack prevention, endpoint auth (7 test cases)
-- CODEOWNERS: @MrForii as mandatory reviewer on all files
+**PR #1** · `feature/access-qr-engine` → `develop` · @Franco-Arce · @MrForii
+
+### Agregado
+- Motor de tokens QR dinámicos: implementación custom HMAC-SHA256 con expiración de 30 segundos
+- Protección anti-replay atómica con Redis via SET NX (`cache.add`)
+- Modelo `AccessLog` en PostgreSQL: timestamp, usuario, estado, `denial_reason`, `qr_jti`
+- Logging de auditoría en MongoDB: escritura asíncrona en hilo daemon para no bloquear requests
+- Endpoints: `GET /api/access/qr/generate/`, `POST /api/access/qr/scan/`, `GET /api/access/logs/`
+- Clase de permiso `IsReceptionistOrAdmin`
+- Servicio `has_active_membership()` (stub fail-closed — pendiente integración con Membresías)
+- Notificaciones por email: bienvenida, notificación de acceso, alerta de vencimiento
+- Tests: generación de QR, detección de tampering, prevención de replay attack, auth de endpoints (7 casos)
+- `CODEOWNERS`: `@MrForii` como revisor obligatorio en todos los archivos
 
 ---
 
-## [0.1.0] — 2026-08-06
-### Added
-- Initial project scaffold
-- Docker Compose orchestration: PostgreSQL, Redis, MongoDB, Django backend, React frontend
-- Django 5 + DRF base configuration (settings split: base/development/test)
-- React + Vite + TailwindCSS frontend base
-- Health check endpoint: GET /api/health/
-- Base app structure: users, access, members, memberships
+## [0.1.0] — 2026-08-08
+**Commit inicial** · @MrForii
+
+### Agregado
+- Scaffold inicial del proyecto
+- Orquestación Docker Compose: PostgreSQL, Redis, MongoDB, backend Django, frontend React
+- Configuración base Django 5 + DRF (settings divididos: base/development/test)
+- Base frontend React + Vite + TailwindCSS
+- Endpoint de health check: `GET /api/health/`
+- Estructura base de apps: `users`, `access`, `members`, `memberships`
