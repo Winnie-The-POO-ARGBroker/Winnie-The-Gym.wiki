@@ -98,6 +98,8 @@ docker compose up
 | [📋 Product Backlog](Product-Backlog) | User stories y prioridades |
 | [🗄️ Base de Datos](Base-de-Datos) | Esquema de base de datos |
 | [🔌 API Reference](API-Reference) | Referencia completa de endpoints |
+| [📋 Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion) | Versionado, componentes, baseline y control de cambios |
+| [📝 CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
 
 ---
 

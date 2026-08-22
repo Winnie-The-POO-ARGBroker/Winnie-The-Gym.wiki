@@ -20,6 +20,8 @@
 - [Ceremonias Scrum](Ceremonias-Scrum)
 - [Estrategia de Branching](Estrategia-de-Branching)
 - [Definition of Done](Definition-of-Done)
+- [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion)
+- [CHANGELOG](CHANGELOG)
 
 **🚀 Guías**
 - [Guía de Setup](Guia-de-Setup)
