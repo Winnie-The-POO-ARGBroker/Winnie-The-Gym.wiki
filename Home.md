@@ -1,4 +1,4 @@
-<h1 align="center">🏋️ Winnie The Gym</h1>
+<h1 align="center">Winnie The Gym</h1>
 
 <p align="center">
   <strong>Sistema web de gestión integral para gimnasios</strong><br/>
@@ -13,13 +13,13 @@
 
 ---
 
-## 🎯 ¿Qué es Winnie The Gym?
+## ¿Qué es Winnie The Gym?
 
 Winnie The Gym es una aplicación web centralizada que resuelve el problema de los gimnasios que operan con sistemas desconectados y registros manuales. Centraliza la gestión de socios, membresías, clases grupales y control de acceso mediante códigos QR dinámicos, con monitoreo de aforo en tiempo real.
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Stack Tecnológico
 
 <p align="center">
   <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" />
@@ -35,7 +35,7 @@ Winnie The Gym es una aplicación web centralizada que resuelve el problema de l
 
 ---
 
-## 👥 Equipo
+## Equipo
 
 | Integrante | GitHub | Roles |
 |---|---|---|
@@ -48,22 +48,22 @@ Winnie The Gym es una aplicación web centralizada que resuelve el problema de l
 
 ---
 
-## ✨ Funcionalidades MVP
+## Funcionalidades MVP
 
 | Feature | Descripción | Estado |
 |---|---|---|
-| 👤 Gestión de socios | CRUD completo de miembros | 🔄 En desarrollo |
-| 💳 Membresías y pagos | Planes, suscripciones, historial | 🔄 En desarrollo |
-| 📅 Clases grupales | Agenda, cupo, reservas | 🔄 En desarrollo |
-| 🔐 Acceso QR dinámico | Validación en menos de 2 segundos | 🔄 En desarrollo |
-| 📊 Aforo en tiempo real | Dashboard con WebSockets | 🔄 En desarrollo |
-| 📝 Logs de auditoría | Registros en MongoDB | 🔄 En desarrollo |
-| 📄 Reportes PDF/CSV | Exportación de datos | 🔄 En desarrollo |
-| 🔑 Auth multi-rol | JWT + Google OAuth | 🔄 En desarrollo |
+| Auth multi-rol JWT + Google OAuth | Login con email/password y Google, roles administrador/recepcionista/socio | ✅ Completado |
+| Gestión de socios (CRUD) | Alta, edición, baja suave, numeración S-00001 | ✅ Backend completado · 🔄 Frontend pendiente |
+| Membresías y pagos | Planes, membresías, expiración lazy, renovación self-service | ✅ Backend completado · 🔄 Frontend pendiente |
+| Acceso QR dinámico | Motor QR HMAC-SHA256, TTL 30s, anti-replay Redis, validación en < 2s | ✅ Motor implementado · 🔄 Conexión front pendiente |
+| Logs de auditoría (MongoDB) | Registro asíncrono de cada intento de acceso | ✅ Completado |
+| Aforo en tiempo real (WebSocket) | Dashboard con ocupación en tiempo real | ⬜ Pendiente |
+| Clases grupales | Agenda, cupo, reservas de socios | ⬜ Pendiente |
+| Reportes PDF/CSV | Exportación de datos de socios, ingresos y asistencia | ⬜ Pendiente |
 
 ---
 
-## 🚀 Inicio Rápido
+## Inicio Rápido
 
 ```bash
 # Clonar el repositorio
@@ -78,33 +78,33 @@ cp .env.example .env
 docker compose up
 ```
 
-> ⚠️ Necesitás tener Docker y Docker Compose instalados. Ver la [Guía de Setup](Guia-de-Setup) para instrucciones completas.
+> Necesitás tener Docker y Docker Compose instalados. Ver la [Guía de Setup](Guia-de-Setup) para instrucciones completas.
 
 ---
 
-## 📚 Navegación de la Wiki
+## Navegación de la Wiki
 
 | Sección | Descripción |
 |---|---|
-| [🏗️ Arquitectura del Sistema](Arquitectura-del-Sistema) | Visión técnica completa, capas, decisiones de diseño |
-| [📦 Módulos del Sistema](Modulos-del-Sistema) | Cada app de Django y su responsabilidad |
-| [🔐 Roles y Permisos](Roles-y-Permisos) | Admin, Receptionist y Member — qué puede hacer cada uno |
-| [📱 Sistema QR](Sistema-QR) | Cómo funciona el motor de acceso con QR dinámicos |
-| [⚡ WebSockets y Aforo](WebSockets-y-Aforo) | Monitoreo de ocupación en tiempo real |
-| [🚀 Guía de Setup](Guia-de-Setup) | Cómo correr el proyecto localmente |
-| [🔒 Variables de Entorno](Variables-de-Entorno) | Referencia de todas las variables de configuración |
-| [🏗️ Estructura de Trabajo](Estructura-de-Trabajo) | Estrategia de ramas, convenciones y roles del equipo en el repositorio |
-| [🌿 Estrategia de Branching](Estrategia-de-Branching) | Flujo de trabajo con Git — referencia técnica completa |
-| [✅ Definition of Done](Definition-of-Done) | Criterios de finalización de tareas |
-| [📋 Product Backlog](Product-Backlog) | User stories y prioridades |
-| [🗄️ Base de Datos](Base-de-Datos) | Esquema de base de datos |
-| [🔌 API Reference](API-Reference) | Referencia completa de endpoints |
-| [📋 Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion) | Versionado, componentes, baseline y control de cambios |
-| [📝 CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
-| [📝 Templates y Convenciones](Templates-y-Convenciones) | Templates de PR e Issues, convenciones de commits y nomenclatura |
+| [Arquitectura del Sistema](Arquitectura-del-Sistema) | Visión técnica completa, capas, decisiones de diseño |
+| [Módulos del Sistema](Modulos-del-Sistema) | Cada app de Django y su responsabilidad |
+| [Roles y Permisos](Roles-y-Permisos) | Administrador, Recepcionista y Socio — qué puede hacer cada uno |
+| [Sistema QR](Sistema-QR) | Cómo funciona el motor de acceso con QR dinámicos |
+| [WebSockets y Aforo](WebSockets-y-Aforo) | Monitoreo de ocupación en tiempo real |
+| [Guía de Setup](Guia-de-Setup) | Cómo correr el proyecto localmente |
+| [Variables de Entorno](Variables-de-Entorno) | Referencia de todas las variables de configuración |
+| [Estructura de Trabajo](Estructura-de-Trabajo) | Estrategia de ramas, convenciones y roles del equipo en el repositorio |
+| [Estrategia de Branching](Estrategia-de-Branching) | Flujo de trabajo con Git — referencia técnica completa |
+| [Definition of Done](Definition-of-Done) | Criterios de finalización de tareas |
+| [Product Backlog](Product-Backlog) | User stories y prioridades |
+| [Base de Datos](Base-de-Datos) | Esquema de base de datos |
+| [API Reference](API-Reference) | Referencia completa de endpoints |
+| [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion) | Versionado, componentes, baseline y control de cambios |
+| [CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
+| [Templates y Convenciones](Templates-y-Convenciones) | Templates de PR e Issues, convenciones de commits y nomenclatura |
 
 ---
 
-## 🔗 Repositorio Principal
+## Repositorio Principal
 
 [![GitHub](https://img.shields.io/badge/GitHub-Winnie--The--Gym-181717?style=for-the-badge&logo=github)](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym)

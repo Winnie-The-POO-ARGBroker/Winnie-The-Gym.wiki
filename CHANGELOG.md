@@ -6,9 +6,42 @@ Versionado según [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [Sin publicar]
-### En desarrollo
-- `feature/socios-membresias` — Gestión de socios y membresías, fix de acceso QR (@MrForii)
+## [Sin publicar] — v0.6.0-rc
+**PR #26** · `feature/socios-membresias` → `develop` · @MrForii · _Pendiente de revisión_
+
+### Corregido
+- Fix crítico: `has_active_membership()` dejó de devolver `False` hardcodeado y ahora consulta la base de datos real
+
+### Agregado
+- Modelo `Socio` extendido: `numero_socio` (secuencia automática S-00001), `estado` (activo/suspendido/baja), `fecha_baja`, `updated_at`, `observaciones`
+- App `memberships`: modelos `PlanMembresia` y `Membresia` con lógica de expiración lazy
+- 15 endpoints REST con permisos por rol (ver [API Reference](API-Reference))
+- Renovación self-service: `POST /api/memberships/me/renew/`
+- Clases de permiso nuevas: `IsSocio`, `IsAdminOnly` (en `apps/access/permissions.py`)
+- Clase `IsReceptionistOrAdmin` corregida: ahora verifica los nombres de rol reales (`administrador`, `recepcionista`)
+- 78 tests pytest — TDD estricto, cobertura de todos los endpoints y modelos nuevos
+- 4 migraciones seguras (solo additive) compatibles con datos de producción existentes
+
+---
+
+## [0.5.0] — 2026-08-23
+**PR #25** · `feature/compat-recepcion-socio` → `develop` · @MagaBechis · @MrForii
+
+### Agregado
+- **Módulo socio:** `CredencialDigitalPage` con QR dinámico (refresh automático) y estado de membresía; `ClasesPage` con agenda, reservas, búsqueda y filtrado
+- **`MemberLayout`:** layout responsive con sidebar desktop (`md:`) y bottom tab nav mobile centrado (5 ítems, frame `sm:max-w-sm`)
+- **`AppBottomNav`:** bottom tab navigation por rol para administrador/recepcionista (mobile only, `md:hidden`)
+- **`ProtectedRoute`** con prop `roles` para guardia de rutas por rol
+- Mock de PII anonimizado en `socioMockData.js`
+- Integración unificada del módulo recepción y socio en una sola rama (reemplaza PRs #16 y #17)
+
+### Modificado
+- **Sidebar simplificado:** sin drawer, `hidden md:flex`, `NAV_ICON_MAP` compartido entre layouts
+- **Breakpoints corregidos** en todas las páginas y componentes: grids migrados a `lg:` donde el sidebar ocupa 240px en `md:`
+
+### Eliminado
+- `utils.js` — sin uso
+- `sidebarStore.js` — sin uso (reemplazado por la nueva arquitectura de layouts)
 
 ---
 

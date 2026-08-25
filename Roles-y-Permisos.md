@@ -1,4 +1,4 @@
-<h1 align="center">🔐 Roles y Permisos</h1>
+<h1 align="center">Roles y Permisos</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Auth-JWT%20+%20Google%20OAuth-black?style=for-the-badge" />
@@ -9,182 +9,191 @@
 
 ## Descripción General
 
-El sistema implementa **control de acceso basado en roles (RBAC)**. Cada usuario tiene exactamente un rol asignado al momento de su creación. El rol se incluye en el payload del JWT y el frontend lo usa para renderizar las vistas y rutas correspondientes. El backend lo verifica en cada endpoint mediante permission classes de DRF.
+El sistema implementa **control de acceso basado en roles (RBAC)**. Cada usuario tiene exactamente un rol asignado, almacenado en el campo `rol` del modelo `User`. El rol se incluye en el payload del JWT y el frontend lo usa para renderizar las vistas y rutas correspondientes. El backend lo verifica en cada endpoint mediante permission classes de DRF definidas en `apps/access/permissions.py`.
+
+Los tres roles del sistema son: `administrador`, `recepcionista`, `socio`.
 
 ---
 
-## 👑 Admin
+## Administrador
 
-<img src="https://img.shields.io/badge/Rol-Admin-red?style=flat-square" />
+<img src="https://img.shields.io/badge/Rol-administrador-red?style=flat-square" />
 
-El Admin tiene acceso completo al sistema. Es el rol de gestión del gimnasio: dueño, gerente o encargado.
+El administrador tiene acceso completo al sistema. Es el rol de gestión del gimnasio: dueño, gerente o encargado.
 
 ### Acceso a vistas
 
 - **Dashboard principal:** métricas generales, aforo actual en tiempo real, ingresos del mes
 - **Gestión de socios:** CRUD completo (crear, ver, editar, dar de baja)
-- **Gestión de membresías:** crear y editar planes, asignar suscripciones, registrar pagos
-- **Gestión de clases:** crear tipos de clases y sesiones, ver asistentes, cancelar sesiones
-- **Terminal QR:** también puede validar accesos (hereda permisos de Receptionist)
-- **Reportes:** generar y descargar reportes en PDF/CSV
-- **Panel de auditoría:** ver logs históricos de accesos
+- **Gestión de membresías:** crear y editar planes, asignar membresías
+- **Terminal QR:** también puede validar accesos (hereda permisos de recepcionista)
+- **Panel de auditoría:** ver todos los logs históricos de accesos
 
 ### Permisos en la API
 
 | Endpoint | Método | Acceso |
 |---|---|---|
-| `/api/members/` | GET, POST | ✅ |
-| `/api/members/{id}/` | GET, PUT, DELETE | ✅ |
-| `/api/memberships/plans/` | GET, POST, PUT | ✅ |
-| `/api/memberships/subscriptions/` | GET, POST | ✅ |
-| `/api/memberships/payments/` | POST | ✅ |
-| `/api/classes/` | GET, POST, PUT, DELETE | ✅ |
-| `/api/classes/sessions/` | GET, POST, PUT, DELETE | ✅ |
-| `/api/access/validate/` | POST | ✅ |
-| `/api/access/logs/` | GET | ✅ |
-| `/api/reports/*` | GET | ✅ |
+| `/api/members/socios/` | GET, POST | ✅ |
+| `/api/members/socios/<pk>/` | GET, PATCH | ✅ |
+| `/api/members/socios/<pk>/dar-baja/` | POST | ✅ |
+| `/api/memberships/planes/` | GET, POST, PATCH | ✅ |
+| `/api/memberships/membresias/` | GET, POST, PATCH | ✅ |
+| `/api/access/qr/scan/` | POST | ✅ |
+| `/api/access/logs/` | GET (todos) | ✅ |
 
 ---
 
-## 🏷️ Receptionist
+## Recepcionista
 
-<img src="https://img.shields.io/badge/Rol-Receptionist-orange?style=flat-square" />
+<img src="https://img.shields.io/badge/Rol-recepcionista-orange?style=flat-square" />
 
-El Receptionist es el personal de mostrador. Su función principal es operar la terminal de control de acceso QR y consultar el estado de los socios.
+El recepcionista es el personal de mostrador. Su función principal es operar la terminal de control de acceso QR y consultar el estado de los socios.
 
 ### Acceso a vistas
 
 - **Terminal QR:** escanear y validar códigos QR de socios
-- **Ver estado de socio:** consultar si un socio tiene membresía activa, certificado médico vigente
+- **Ver estado de socio:** consultar si un socio tiene membresía activa
 - **Aforo en tiempo real:** ver cuántas personas hay en el gimnasio en este momento
-- **No puede:** crear/editar socios, ver reportes financieros, gestionar clases
+- **No puede:** crear/editar socios, gestionar planes, dar de baja socios
 
 ### Permisos en la API
 
 | Endpoint | Método | Acceso |
 |---|---|---|
-| `/api/access/validate/` | POST | ✅ |
-| `/api/members/{id}/` | GET | ✅ (solo lectura) |
-| `/api/members/` | POST, PUT, DELETE | ❌ |
-| `/api/memberships/*` | POST, PUT, DELETE | ❌ |
-| `/api/reports/*` | GET | ❌ |
-| `/api/classes/sessions/{id}/attendees/` | GET | ✅ |
+| `/api/access/qr/scan/` | POST | ✅ |
+| `/api/access/logs/` | GET (todos) | ✅ |
+| `/api/members/socios/` | GET | ✅ (solo lectura) |
+| `/api/members/socios/<pk>/` | GET | ✅ (solo lectura) |
+| `/api/members/socios/<pk>/dar-baja/` | POST | ❌ |
+| `/api/memberships/planes/` | PATCH, POST | ❌ |
+| `/api/memberships/membresias/` | POST | ❌ |
 
 ---
 
-## 🏃 Member
+## Socio
 
-<img src="https://img.shields.io/badge/Rol-Member-green?style=flat-square" />
+<img src="https://img.shields.io/badge/Rol-socio-green?style=flat-square" />
 
-El Member es el socio del gimnasio. Solo puede ver y gestionar su propia información. No puede ver datos de otros socios.
+El socio es el miembro del gimnasio. Solo puede ver y gestionar su propia información. No puede ver datos de otros socios.
 
 ### Acceso a vistas
 
 - **Credencial digital:** ver su QR personal para ingresar al gimnasio
-- **Mi membresía:** ver el plan activo, fecha de vencimiento y estado
-- **Clases:** ver el calendario de clases disponibles
-- **Mis reservas:** ver, hacer y cancelar sus propias reservas de clases
-- **Mi perfil:** ver y editar sus datos personales básicos
+- **Mi membresía:** ver el plan activo, fecha de vencimiento y renovar
+- **Clases:** ver el calendario de clases disponibles (pendiente de implementación backend)
+- **Mi perfil:** ver y editar sus datos personales
 
 ### Permisos en la API
 
 | Endpoint | Método | Acceso |
 |---|---|---|
-| `/api/access/qr/` | GET | ✅ (solo el QR propio) |
-| `/api/auth/user/` | GET, PUT | ✅ (solo sus datos) |
-| `/api/memberships/subscriptions/` | GET | ✅ (solo la propia) |
-| `/api/classes/sessions/` | GET | ✅ |
-| `/api/classes/sessions/{id}/reserve/` | POST, DELETE | ✅ |
-| `/api/members/` | GET (todos) | ❌ |
-| `/api/access/logs/` | GET | ❌ |
-| `/api/reports/*` | GET | ❌ |
+| `/api/access/qr/generate/` | GET | ✅ (solo su propio QR) |
+| `/api/access/logs/` | GET | ✅ (solo sus propios logs) |
+| `/api/memberships/me/` | GET | ✅ (solo su membresía activa) |
+| `/api/memberships/me/renew/` | POST | ✅ |
+| `/api/auth/profile/` | GET, PATCH | ✅ (solo sus datos) |
+| `/api/members/socios/` | GET (todos) | ❌ |
+| `/api/access/qr/scan/` | POST | ❌ |
 
 ---
 
-## 🔄 Comparativa de Roles
+## Comparativa de Roles
 
-| Funcionalidad | Admin | Receptionist | Member |
+| Funcionalidad | administrador | recepcionista | socio |
 |---|:---:|:---:|:---:|
 | Ver dashboard con métricas | ✅ | ❌ | ❌ |
 | Gestionar socios (CRUD) | ✅ | ❌ | ❌ |
-| Ver detalle de un socio | ✅ | ✅ | ❌ |
+| Ver listado de socios | ✅ | ✅ | ❌ |
 | Gestionar planes de membresía | ✅ | ❌ | ❌ |
 | Ver propia membresía | ✅ | ❌ | ✅ |
-| Registrar pagos | ✅ | ❌ | ❌ |
-| Crear/editar clases | ✅ | ❌ | ❌ |
-| Ver calendario de clases | ✅ | ✅ | ✅ |
-| Reservar clases | ❌ | ❌ | ✅ |
+| Renovar membresía propia | ❌ | ❌ | ✅ |
+| Dar de baja a un socio | ✅ | ❌ | ❌ |
 | Validar QR de acceso | ✅ | ✅ | ❌ |
 | Ver propio QR | ❌ | ❌ | ✅ |
+| Ver logs de acceso (todos) | ✅ | ✅ | ❌ |
+| Ver propios logs de acceso | ❌ | ❌ | ✅ |
 | Ver aforo en tiempo real | ✅ | ✅ | ❌ |
 | Generar reportes | ✅ | ❌ | ❌ |
-| Ver logs de auditoría | ✅ | ❌ | ❌ |
 
 ---
 
-## 🛡️ Implementación Técnica
+## Implementación Técnica
 
 ### En el Backend (Django)
 
+Las clases de permiso están en `apps/access/permissions.py`:
+
 ```python
-# apps/users/permissions.py
+# apps/access/permissions.py
 
 from rest_framework.permissions import BasePermission
 
-class IsAdmin(BasePermission):
+class IsReceptionistOrAdmin(BasePermission):
+    """Permite acceso a recepcionistas y administradores."""
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'admin'
+        return (
+            request.user.is_authenticated
+            and request.user.rol in ('administrador', 'recepcionista')
+        )
 
-class IsReceptionist(BasePermission):
+class IsSocio(BasePermission):
+    """Permite acceso solo a socios con perfil completo."""
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'receptionist'
+        return (
+            request.user.is_authenticated
+            and request.user.rol == 'socio'
+            and hasattr(request.user, 'socio')
+        )
 
-class IsAdminOrReceptionist(BasePermission):
+class IsAdminOnly(BasePermission):
+    """Permite acceso solo a administradores o superusuarios."""
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ['admin', 'receptionist']
-
-class IsMember(BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == 'member'
+        return (
+            request.user.is_authenticated
+            and (request.user.rol == 'administrador' or request.user.is_superuser)
+        )
 ```
 
 ```python
-# Uso en un ViewSet
-class AccessValidationView(APIView):
-    permission_classes = [IsAdminOrReceptionist]
-    
+# Uso en una vista
+from apps.access.permissions import IsReceptionistOrAdmin
+
+class QRScanView(APIView):
+    permission_classes = [IsReceptionistOrAdmin]
+
     def post(self, request):
-        # Solo Admin y Receptionist llegan hasta aquí
+        # Solo administrador y recepcionista llegan hasta aquí
         ...
 ```
 
 ### En el Frontend (React)
 
-El rol viene en el payload del JWT. El `authStore` lo expone, y el router protege las rutas:
+El rol viene en el payload del JWT. El `authStore` lo expone via el campo `user.rol`, y `ProtectedRoute` protege las rutas por rol:
 
 ```javascript
 // stores/authStore.js
 const useAuthStore = create((set) => ({
   user: null,
-  role: null,
   setAuth: (user, token) => {
-    const payload = parseJWT(token);
-    set({ user, role: payload.role, token });
+    set({ user, accessToken: token });
   },
 }));
 
-// Router — rutas protegidas por rol
-<Route path="/admin/*" element={
-  <ProtectedRoute allowedRoles={['admin']}>
-    <AdminLayout />
-  </ProtectedRoute>
-} />
+// components/ProtectedRoute.jsx
+// Prop `roles` acepta array de roles permitidos
+<ProtectedRoute roles={['administrador']}>
+  <AdminDashboard />
+</ProtectedRoute>
 
-<Route path="/receptionist/*" element={
-  <ProtectedRoute allowedRoles={['admin', 'receptionist']}>
-    <ReceptionistLayout />
-  </ProtectedRoute>
-} />
+<ProtectedRoute roles={['administrador', 'recepcionista']}>
+  <AccesoTerminal />
+</ProtectedRoute>
+
+<ProtectedRoute roles={['socio']}>
+  <CredencialDigitalPage />
+</ProtectedRoute>
 ```
 
-> ⚠️ La verificación del rol en el frontend es **solo para UX** (mostrar/ocultar rutas). La autorización real siempre se verifica en el backend. Un usuario no puede acceder a datos que no le corresponden aunque manipule el frontend.
+El campo en el objeto `user` es `user.rol` (no `user.role`). Los valores son `'administrador'`, `'recepcionista'` y `'socio'` en español, tal como se almacenan en la base de datos.
+
+> La verificación del rol en el frontend es **solo para UX** (mostrar/ocultar rutas). La autorización real siempre se verifica en el backend. Un usuario no puede acceder a datos que no le corresponden aunque manipule el frontend.
