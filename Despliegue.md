@@ -3,7 +3,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Frontend-Vercel-black?style=for-the-badge&logo=vercel" />
   <img src="https://img.shields.io/badge/Backend-Render-46E3B7?style=for-the-badge&logo=render" />
-  <img src="https://img.shields.io/badge/DB-Neon-00E699?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/DB%20+%20Storage-Supabase-3ECF8E?style=for-the-badge&logo=supabase" />
   <img src="https://img.shields.io/badge/MongoDB-Atlas-4EA94B?style=for-the-badge&logo=mongodb" />
   <img src="https://img.shields.io/badge/Redis-Upstash-00C805?style=for-the-badge" />
 </p>
@@ -18,10 +18,28 @@
 |---|---|---|---|
 | Frontend (React + Vite) | **Vercel** | Hobby (free) | $0 |
 | Backend (Django + Channels) | **Render** | Free | $0 |
-| PostgreSQL | **Neon** | Free (0.5GB) | $0 |
+| PostgreSQL + Storage de fichas médicas | **Supabase** | Free (500MB DB + 1GB Storage) | $0 |
 | MongoDB | **MongoDB Atlas** | M0 (512MB) | $0 |
 | Redis | **Upstash** | Free (10k req/día) | $0 |
 | Monitoreo / Keep-alive | **UptimeRobot** | Free | $0 |
+
+---
+
+## Por qué Supabase y no Neon
+
+Supabase y Neon ofrecen PostgreSQL gratuito con capacidades similares. Elegimos **Supabase** porque resuelve dos necesidades del proyecto con un solo servicio:
+
+| | Supabase | Neon |
+|---|---|---|
+| PostgreSQL (500MB free) | ✅ | ✅ |
+| Storage de archivos (1GB free) | ✅ | ❌ |
+| URLs firmadas con expiración | ✅ | ❌ |
+| Permisos por archivo | ✅ | ❌ |
+| Cold start al escalar a cero | No | Sí (~1s) |
+
+El proyecto tiene como requisito el almacenamiento de **fichas médicas** de los socios (PDFs e imágenes). Sin Supabase, necesitaríamos un servicio adicional como Cloudinary o Amazon S3. Con Supabase, PostgreSQL y el Storage de archivos están en el mismo lugar con el mismo free tier.
+
+> ⚠️ Supabase ofrece también Auth, API REST auto-generada y Realtime — esas features **no se usan** en este proyecto porque Django ya maneja auth y DRF maneja la API. Supabase se usa exclusivamente como PostgreSQL + Storage.
 
 ---
 
@@ -55,11 +73,15 @@ DJANGO_SETTINGS_MODULE=core.settings.production
 ALLOWED_HOSTS=tu-app.onrender.com
 CORS_ALLOWED_ORIGINS=https://tu-app.vercel.app
 
-DB_HOST=<neon_host>
-DB_NAME=winnie_gym
-DB_USER=<neon_user>
-DB_PASSWORD=<neon_password>
+DB_HOST=<supabase_host>
+DB_NAME=postgres
+DB_USER=postgres
+DB_PASSWORD=<supabase_password>
 DB_PORT=5432
+
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_KEY=<supabase_anon_key>
+SUPABASE_BUCKET=fichas-medicas
 
 MONGO_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/
 MONGO_DB_NAME=winnie_audit
@@ -71,13 +93,34 @@ QR_TOKEN_EXPIRATION_SECONDS=30
 
 ---
 
-### PostgreSQL — Neon
+### PostgreSQL + Storage — Supabase
 
-Base de datos serverless. Free tier: 0.5GB, sin vencimiento.
+Free tier: 500MB de base de datos, 1GB de Storage, sin vencimiento.
 
-1. Crear proyecto en [neon.tech](https://neon.tech)
-2. Copiar la connection string
-3. Configurar en Render como `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+**Setup:**
+1. Crear proyecto en [supabase.com](https://supabase.com)
+2. En **Settings → Database** → copiar connection string para Django
+3. En **Storage** → crear bucket `fichas-medicas` con acceso privado
+4. Copiar `URL` y `anon key` desde **Settings → API**
+5. Configurar las variables en Render
+
+**Integración en Django para fichas médicas:**
+
+```python
+# Subir ficha médica al bucket de Supabase
+import httpx
+
+def upload_ficha_medica(socio_id: int, file_bytes: bytes, filename: str) -> str:
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/fichas-medicas/{socio_id}/{filename}"
+    headers = {
+        "Authorization": f"Bearer {settings.SUPABASE_KEY}",
+        "Content-Type": "application/pdf",
+    }
+    httpx.put(url, content=file_bytes, headers=headers)
+    return f"{settings.SUPABASE_URL}/storage/v1/object/sign/fichas-medicas/{socio_id}/{filename}"
+```
+
+Las fichas se guardan con la ruta `fichas-medicas/<socio_id>/<filename>` y se accede via URLs firmadas con tiempo de expiración configurable.
 
 ---
 
@@ -156,11 +199,11 @@ Browser
   │                                       │
   └─── WSS ────────────────────────→     │ (Django Channels)
                                          │
-                                    ┌────┴──────┐
-                                    │           │
-                              Neon (PG)    Upstash (Redis)
-                                    │
-                              Atlas (MongoDB)
+                              ┌──────────┼──────────┐
+                              │          │          │
+                        Supabase    Upstash    Atlas
+                        PG + Storage  Redis    MongoDB
+                        fichas médicas
 
 UptimeRobot ──── ping cada 5min ──→ Render /api/health/
 ```
@@ -169,8 +212,9 @@ UptimeRobot ──── ping cada 5min ──→ Render /api/health/
 
 ## Checklist de Deploy
 
-- [ ] Cuenta creada en Vercel, Render, Neon, Atlas, Upstash, UptimeRobot
+- [ ] Cuenta creada en Vercel, Render, Supabase, Atlas, Upstash, UptimeRobot
 - [ ] Settings de producción en Django (`core/settings/production.py`)
+- [ ] Bucket `fichas-medicas` creado en Supabase Storage (acceso privado)
 - [ ] Variables de entorno configuradas en Render y Vercel
 - [ ] IP de Render agregada a Atlas whitelist
 - [ ] `ALLOWED_HOSTS` y `CORS_ALLOWED_ORIGINS` con las URLs reales
