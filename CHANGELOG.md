@@ -6,8 +6,8 @@ Versionado según [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
-## [Sin publicar] — v0.6.0-rc
-**PR #26** · `feature/socios-membresias` → `develop` · @MrForii · _Pendiente de revisión_
+## [0.6.0] — 2026-08-25
+**PR #26** · `feature/socios-membresias` → `develop` · @MrForii
 
 ### Corregido
 - Fix crítico: `has_active_membership()` dejó de devolver `False` hardcodeado y ahora consulta la base de datos real
