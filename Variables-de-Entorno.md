@@ -5,28 +5,30 @@
   <img src="https://img.shields.io/badge/Config-dotenv-yellow?style=for-the-badge" />
 </p>
 
-> ⚠️ El archivo `.env` **nunca** se commitea al repositorio. Solo existe `.env.example` con valores de ejemplo. Para obtener los valores reales del entorno de desarrollo del equipo, consultar a Rodrigo o Magali.
+> ⚠️ El archivo `.env` **nunca** se commitea al repositorio. Solo existe `backend/.env.example` (y `frontend/.env.example`) con valores de ejemplo. El `.env` real vive en `backend/.env` y es consumido por Docker Compose vía `env_file`. Para obtener los valores reales del entorno de desarrollo del equipo, consultar a Rodrigo o Magali.
 
 ---
 
 ## 📋 Referencia Completa
 
+> Actualizada contra `backend/.env.example` real (2026-08-28). La variable `DEBUG` **no existe** en el `.env.example` del proyecto — no la agregues salvo que sea necesario para un caso puntual.
+
 ### 🔑 Django Core
 
 | Variable | Ejemplo | Requerida | Descripción |
 |---|---|:---:|---|
-| `SECRET_KEY` | `django-insecure-xxxx...` | ✅ | Clave secreta de Django. En producción debe ser larga y aleatoria. Nunca la compartas. |
-| `DJANGO_SETTINGS_MODULE` | `config.settings.development` | ✅ | Módulo de settings a usar. Opciones: `development`, `production` |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | ✅ | Hosts permitidos, separados por comas. En producción: el dominio real. |
-| `DEBUG` | `True` | ⚠️ | Solo `True` en desarrollo. **Nunca** `True` en producción. |
+| `SECRET_KEY` | `your-secret-key-here-change-in-production` | ✅ | Clave secreta de Django. En producción debe ser larga y aleatoria. Nunca la compartas. |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1,backend` | ✅ | Hosts permitidos, separados por comas. En producción: el dominio real. |
+
+> `DJANGO_SETTINGS_MODULE` **no se define en `.env`** — se inyecta directamente en `docker-compose.yml` (`environment: - DJANGO_SETTINGS_MODULE=core.settings.development`), y el paquete real es `core.settings.*` (no `config.settings.*`).
 
 ### 🐘 PostgreSQL
 
 | Variable | Ejemplo | Requerida | Descripción |
 |---|---|:---:|---|
-| `DB_NAME` | `winnie_gym` | ✅ | Nombre de la base de datos |
-| `DB_USER` | `winnie` | ✅ | Usuario de PostgreSQL |
-| `DB_PASSWORD` | `winnie_pass` | ✅ | Contraseña del usuario de PostgreSQL |
+| `DB_NAME` | `winnie_gym_db` | ✅ | Nombre de la base de datos |
+| `DB_USER` | `postgres` | ✅ | Usuario de PostgreSQL |
+| `DB_PASSWORD` | `postgres` | ✅ | Contraseña del usuario de PostgreSQL |
 | `DB_HOST` | `db` | ✅ | Host de la DB. En Docker: nombre del servicio (`db`). En local: `localhost` |
 | `DB_PORT` | `5432` | ✅ | Puerto de PostgreSQL. Default: `5432` |
 
@@ -41,59 +43,84 @@
 
 | Variable | Ejemplo | Requerida | Descripción |
 |---|---|:---:|---|
-| `MONGO_URI` | `mongodb://mongo:27017` | ✅ | URI de conexión a MongoDB |
-| `MONGO_DB_NAME` | `winnie_audit` | ✅ | Nombre de la base de datos en MongoDB |
-| `MONGO_USER` | _(vacío en dev)_ | ❌ | Usuario de MongoDB. Requerido en producción. |
-| `MONGO_PASSWORD` | _(vacío en dev)_ | ❌ | Contraseña de MongoDB. Requerido en producción. |
+| `MONGO_URI` | `mongodb://admin:admin@mongo:27017/` | ✅ | URI de conexión a MongoDB (incluye credenciales) |
+| `MONGO_DB_NAME` | `winnie_gym_logs` | ✅ | Nombre de la base de datos en MongoDB |
+| `MONGO_USER` | `admin` | ✅ | Usuario de MongoDB — **tiene valor por defecto en `.env.example`** (`admin`), no viene vacío |
+| `MONGO_PASSWORD` | `admin` | ✅ | Contraseña de MongoDB — ídem, viene con default `admin` en el ejemplo (cambiar en producción) |
 
 ### 🌐 CORS y Red
 
 | Variable | Ejemplo | Requerida | Descripción |
 |---|---|:---:|---|
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | ✅ | Orígenes permitidos para CORS. En producción: el dominio del frontend. Sin trailing slash. |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://frontend:5173` | ✅ | Orígenes permitidos para CORS, separados por comas. En producción: el dominio del frontend. |
+
+### 📧 SMTP / Email
+
+| Variable | Ejemplo | Requerida | Descripción |
+|---|---|:---:|---|
+| `EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` | ✅ | Backend de envío de mails de Django |
+| `EMAIL_HOST` | `smtp.gmail.com` | ✅ | Servidor SMTP |
+| `EMAIL_PORT` | `587` | ✅ | Puerto SMTP |
+| `EMAIL_USE_TLS` | `True` | ✅ | Usar TLS |
+| `EMAIL_HOST_USER` | `tu_correo@gmail.com` | ✅ | Usuario/cuenta SMTP |
+| `EMAIL_HOST_PASSWORD` | `tu_app_password` | ✅ | Contraseña/app password SMTP |
+| `DEFAULT_FROM_EMAIL` | `Winnie Gym <noreply@winniegym.com>` | ✅ | Remitente por defecto de las notificaciones |
+
+### 🔳 QR Dinámico
+
+| Variable | Ejemplo | Requerida | Descripción |
+|---|---|:---:|---|
+| `QR_SECRET_KEY` | generar con `python -c "import secrets; print(secrets.token_hex(32))"` | ✅ | Clave HMAC para firmar los tokens QR dinámicos |
+| `QR_TOKEN_EXPIRATION_SECONDS` | `30` | ✅ | TTL del token QR en segundos |
+
+### 🔐 Google OAuth — gap detectado
+
+`core/settings/base.py` (líneas 121-122) requiere `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` vía `config('GOOGLE_CLIENT_ID')` / `config('GOOGLE_CLIENT_SECRET')` (django-decouple), pero **ninguna de las dos está en `backend/.env.example`**. Del lado frontend, `VITE_GOOGLE_CLIENT_ID` es requerida por `main.jsx` pero tampoco está en `frontend/.env.example` (solo existe `VITE_API_URL`). Esto es un gap real del repo, no solo de la wiki — cualquiera que clone el proyecto desde cero y siga `.env.example` al pie de la letra **no podrá levantar el login con Google** sin que alguien del equipo le pase estos tres valores manualmente.
+
+| Variable | Dónde se usa | En `.env.example` |
+|---|---|:---:|
+| `GOOGLE_CLIENT_ID` | `backend/core/settings/base.py` | ❌ falta |
+| `GOOGLE_CLIENT_SECRET` | `backend/core/settings/base.py` | ❌ falta |
+| `VITE_GOOGLE_CLIENT_ID` | `frontend/src/main.jsx` | ❌ falta |
 
 ---
 
-## 📄 Archivo `.env.example`
-
-Este es el template que sí se commitea al repo:
+## 📄 Archivo `.env.example` real (`backend/.env.example`)
 
 ```env
-# ==============================
-# DJANGO CORE
-# ==============================
-SECRET_KEY=change-me-in-production
-DJANGO_SETTINGS_MODULE=config.settings.development
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-
-# ==============================
-# POSTGRESQL
-# ==============================
-DB_NAME=winnie_gym
-DB_USER=winnie
-DB_PASSWORD=winnie_pass
+SECRET_KEY=your-secret-key-here-change-in-production
+DB_NAME=winnie_gym_db
+DB_USER=postgres
+DB_PASSWORD=postgres
 DB_HOST=db
 DB_PORT=5432
-
-# ==============================
-# REDIS
-# ==============================
 REDIS_HOST=redis
 REDIS_PORT=6379
+ALLOWED_HOSTS=localhost,127.0.0.1,backend
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://frontend:5173
+MONGO_URI=mongodb://admin:admin@mongo:27017/
+MONGO_DB_NAME=winnie_gym_logs
+MONGO_USER=admin
+MONGO_PASSWORD=admin
 
-# ==============================
-# MONGODB
-# ==============================
-MONGO_URI=mongodb://mongo:27017
-MONGO_DB_NAME=winnie_audit
-MONGO_USER=
-MONGO_PASSWORD=
+# SMTP Email Configuration
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=tu_correo@gmail.com
+EMAIL_HOST_PASSWORD=tu_app_password
+DEFAULT_FROM_EMAIL=Winnie Gym <noreply@winniegym.com>
 
-# ==============================
-# CORS
-# ==============================
-CORS_ALLOWED_ORIGINS=http://localhost:5173
+# Dynamic QR Settings
+QR_SECRET_KEY=REPLACE_WITH_OUTPUT_OF: python -c "import secrets; print(secrets.token_hex(32))"
+QR_TOKEN_EXPIRATION_SECONDS=30
+```
+
+`frontend/.env.example`:
+
+```env
+VITE_API_URL=http://localhost:8000/api
 ```
 
 ---
@@ -105,12 +132,9 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173
    python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
    ```
 
-2. **`DEBUG=True`**: Nunca en producción. Con DEBUG activo, Django muestra trazas completas de error en el browser — incluyendo variables de entorno y código fuente.
+2. **MongoDB**: el `.env.example` ya trae `MONGO_USER=admin` / `MONGO_PASSWORD=admin` por defecto — **cambiar en producción**, no dejar las credenciales de ejemplo.
 
-3. **MongoDB en producción**: Siempre con usuario y contraseña. La URI completa con auth sería:
-   ```
-   MONGO_URI=mongodb://usuario:contraseña@host:27017
-   ```
+3. **`QR_SECRET_KEY`**: nunca reutilizar el valor placeholder del ejemplo — generar uno propio por ambiente con el comando indicado.
 
 4. **`.env` en `.gitignore`**: Verificar que esté listado. Si por error se commitea, rotar todas las credenciales inmediatamente.
 
@@ -118,18 +142,32 @@ CORS_ALLOWED_ORIGINS=http://localhost:5173
 
 ## 🐳 Variables en Docker Compose
 
-Las variables del `.env` son consumidas por el `docker-compose.yml` y pasadas a los contenedores:
+El `.env` real vive en `backend/.env` y se pasa al contenedor `backend` vía `env_file` (no `environment:` inline). `DJANGO_SETTINGS_MODULE` se inyecta aparte, directo en `docker-compose.yml`:
 
 ```yaml
-# docker-compose.yml (fragmento)
+# docker-compose.yml (real)
 services:
+  db:
+    environment:
+      POSTGRES_DB: ${DB_NAME:-winnie_gym_db}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+
+  mongo:
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-admin}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-winnie_gym_logs}
+
   backend:
     env_file:
-      - .env
+      - ./backend/.env
     environment:
-      - DB_HOST=db        # Override: en Docker el host es el nombre del servicio
-      - REDIS_HOST=redis
-      - MONGO_URI=mongodb://mongo:27017
+      - DJANGO_SETTINGS_MODULE=core.settings.development
+
+  frontend:
+    environment:
+      - VITE_API_URL=/api
 ```
 
-> ⚠️ Los valores de `DB_HOST`, `REDIS_HOST` y `MONGO_URI` usan los **nombres de los servicios de Docker** (`db`, `redis`, `mongo`), no `localhost`. Esto es porque dentro de la red de Docker Compose, los servicios se comunican por nombre.
+> Dentro de la red de Docker Compose los servicios se resuelven por **nombre de servicio** (`db`, `redis`, `mongo`), no por `localhost` — por eso `DB_HOST=db` y no `DB_HOST=localhost` en `.env.example`.

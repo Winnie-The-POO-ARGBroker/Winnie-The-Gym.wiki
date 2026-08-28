@@ -28,9 +28,10 @@ Antes de empezar, asegurate de tener instalado:
 git clone https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym.git
 cd Winnie-The-Gym
 
-# 2. Configurar variables de entorno
-cp .env.example .env
-# Editar .env con los valores del equipo (pedir a Rodrigo o Magali)
+# 2. Configurar variables de entorno (el .env real vive en backend/, no en la raíz)
+cp backend/.env.example backend/.env
+# Editar backend/.env con los valores del equipo (pedir a Rodrigo o Magali)
+# Falta agregar GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET manualmente — no están en .env.example (ver Variables de Entorno)
 
 # 3. Levantar todos los servicios
 docker compose up
@@ -64,38 +65,41 @@ winnie-frontend | ➜  Local:   http://localhost:5173/
 
 ## 🔒 Variables de Entorno
 
-Necesitás un archivo `.env` en la raíz del proyecto. Ver la página [Variables de Entorno](Variables-de-Entorno) para la referencia completa de cada variable.
+Necesitás un archivo `backend/.env` (no en la raíz del proyecto). Ver la página [Variables de Entorno](Variables-de-Entorno) para la referencia completa de cada variable — incluye el bloque SMTP y QR que falta acá abajo, y el gap de `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`.
 
-Estructura mínima del `.env`:
+Estructura real de `backend/.env.example`:
 
 ```env
-# Django
-SECRET_KEY=tu-secret-key-aqui
-DJANGO_SETTINGS_MODULE=config.settings.development
-
-# PostgreSQL
-DB_NAME=winnie_gym
-DB_USER=winnie
-DB_PASSWORD=winnie_pass
+SECRET_KEY=your-secret-key-here-change-in-production
+DB_NAME=winnie_gym_db
+DB_USER=postgres
+DB_PASSWORD=postgres
 DB_HOST=db
 DB_PORT=5432
-
-# Redis
 REDIS_HOST=redis
 REDIS_PORT=6379
+ALLOWED_HOSTS=localhost,127.0.0.1,backend
+CORS_ALLOWED_ORIGINS=http://localhost:5173,http://frontend:5173
+MONGO_URI=mongodb://admin:admin@mongo:27017/
+MONGO_DB_NAME=winnie_gym_logs
+MONGO_USER=admin
+MONGO_PASSWORD=admin
 
-# MongoDB
-MONGO_URI=mongodb://mongo:27017
-MONGO_DB_NAME=winnie_audit
-MONGO_USER=
-MONGO_PASSWORD=
+# SMTP Email Configuration
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=tu_correo@gmail.com
+EMAIL_HOST_PASSWORD=tu_app_password
+DEFAULT_FROM_EMAIL=Winnie Gym <noreply@winniegym.com>
 
-# CORS / Hosts
-ALLOWED_HOSTS=localhost,127.0.0.1
-CORS_ALLOWED_ORIGINS=http://localhost:5173
+# Dynamic QR Settings
+QR_SECRET_KEY=REPLACE_WITH_OUTPUT_OF: python -c "import secrets; print(secrets.token_hex(32))"
+QR_TOKEN_EXPIRATION_SECONDS=30
 ```
 
-> ⚠️ **Nunca** commitees el `.env` con valores reales. El archivo `.env` está en `.gitignore`. Solo commiteá el `.env.example`.
+> ⚠️ **Nunca** commitees `backend/.env` con valores reales — está en `.gitignore`. Solo se commitea `backend/.env.example`. `DJANGO_SETTINGS_MODULE` **no** va en `.env` — se inyecta directo en `docker-compose.yml`.
 
 ---
 

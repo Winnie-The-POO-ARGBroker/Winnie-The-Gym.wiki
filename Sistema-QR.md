@@ -18,9 +18,9 @@ El sistema QR de acceso permite controlar el ingreso físico al gimnasio de form
 
 A diferencia de un QR estático (un código fijo que siempre es el mismo), el QR de Winnie The Gym es **dinámico**:
 
-- Contiene un **token JWT de corta duración** (por ejemplo, 5 minutos)
-- El token expira y se renueva automáticamente
-- Si alguien captura el QR de un socio, no puede reutilizarlo después de que expire
+- Contiene un **token firmado con HMAC-SHA256** (no JWT — implementación custom en `apps/access/utils.py`), TTL configurable vía `QR_TOKEN_EXPIRATION_SECONDS` (default 30 segundos)
+- El token expira y se renueva
+- Protección anti-replay: cada token tiene un `jti` único que se consume atómicamente en Redis (`cache.add`) — si se reutiliza, se rechaza con `REPLAY_ATTACK`
 
 Esto previene el fraude de compartir capturas de pantalla del QR entre socios.
 
@@ -30,12 +30,11 @@ QR estático (❌ inseguro):
   │  member_id=123  │  ← siempre igual, se puede compartir fácilmente
   └─────────────────┘
 
-QR dinámico (✅ seguro):
+QR dinámico (✅ real, HMAC-SHA256 — no JWT):
   ┌──────────────────────────────────────────────────────────┐
-  │  eyJhbGciOiJIUzI1NiJ9.eyJtZW1iZXJfaWQiOjEyMywiZXhwIj  │
-  │  oiMTczNTY5NjAwMH0.signature                            │
+  │  eyJ1c2VyX2lkIjoxMjMsImp0aSI6Ii4uLiJ9.<firma_hmac_b64>    │
   └──────────────────────────────────────────────────────────┘
-    ↑ JWT con member_id + expiración + firma criptográfica
+    ↑ payload_base64url.signature_base64url — firmado con QR_SECRET_KEY
 ```
 
 ---
@@ -45,205 +44,213 @@ QR dinámico (✅ seguro):
 ### Generación del QR (en la app del socio)
 
 ```
-1. Member abre su app → navega a "Mi Credencial"
+1. Socio abre su app → navega a "Mi Credencial"
 
 2. Frontend llama:
-   GET /api/access/qr/
+   GET /api/access/qr/generate/
    Authorization: Bearer <jwt_del_usuario>
+   (permiso: IsAuthenticated)
 
-3. Backend genera un QR token:
-   a. Crea un JWT específico para QR:
-      payload = {
-        "member_id": 123,
-        "type": "qr_access",
-        "iat": ahora,
-        "exp": ahora + 5 minutos
-      }
-   b. Firma el JWT con una SECRET_KEY separada
+3. Backend genera un token QR (generate_dynamic_qr_token, apps/access/utils.py):
+   payload = {
+     "user_id": 123,
+     "jti": "<uuid4>",
+     "iat": ahora,
+     "exp": ahora + QR_TOKEN_EXPIRATION_SECONDS (default 30s)
+   }
+   → payload_b64.signature_b64 (HMAC-SHA256 con QR_SECRET_KEY)
 
-4. Backend responde con el token
-   → Frontend renderiza el QR usando la librería qrcode
+4. Backend responde: { "qr_token": "...", "expires_in": 30, "expires_at": ..., "jti": "..." }
+   → Frontend renderiza el QR (nota: en el frontend actual esta llamada real todavía
+     no está conectada — CredencialDigitalPage opera en modo mock, ver #27)
 
-5. El QR se refresca automáticamente cada X minutos
-   (el frontend maneja el ciclo de vida via polling o timer)
+5. El QR se refresca antes de que expire (implementación real: countdown en frontend)
 ```
 
 ### Validación del QR (en el terminal del recepcionista)
 
 ```
 1. Recepcionista abre el terminal QR
-   → Pantalla de escaneo con cámara activa
+   → Pantalla de escaneo (o input manual)
 
 2. Socio muestra el QR en su teléfono
 
-3. Terminal escanea el QR → obtiene el token JWT
+3. Terminal obtiene el qr_token
 
 4. Frontend envía:
-   POST /api/access/validate/
-   { "token": "eyJhbGci..." }
+   POST /api/access/qr/scan/
+   { "qr_token": "...", "access_type": "ENTRY" }
    Authorization: Bearer <jwt_del_recepcionista>
+   (permiso: IsReceptionistOrAdmin)
 
-5. Backend ejecuta la cadena de validación:
+5. Backend ejecuta la cadena de validación (ScanQRView, apps/access/views.py):
 
-   a. ✅ Verificar firma del JWT del QR
-      → si inválida → DENIED: "QR inválido"
-   
+   a. ✅ Verificar firma HMAC del token
+      → si inválida → DENIED, denial_reason="INVALID_SIGNATURE"
+
    b. ✅ Verificar que el token no expiró
-      → si expirado → DENIED: "QR expirado"
-   
-   c. ✅ Resolver member_id del payload
-      → buscar Member en PostgreSQL
-   
-   d. ✅ Verificar que el socio está activo
-      → si suspendido/inactivo → DENIED: "Socio inactivo"
-   
-   e. ✅ Verificar membresía activa y vigente
-      → si vencida → DENIED: "Membresía vencida"
-   
-   f. ✅ Verificar certificado médico vigente (si aplica)
-      → si vencido → DENIED: "Certificado médico vencido"
-   
+      → si expirado → DENIED, denial_reason="TOKEN_EXPIRED"
+
+   c. ✅ Consumir jti atómicamente (anti-replay, Redis cache.add)
+      → si ya fue usado → DENIED, denial_reason="REPLAY_ATTACK"
+
+   d. ✅ Resolver user_id del payload → buscar User
+      → si no existe → DENIED, denial_reason="UNKNOWN_USER"
+
+   e. ✅ Verificar que el usuario está activo (is_active)
+      → si no → DENIED, denial_reason="USER_SUSPENDED"
+
+   f. ✅ Verificar membresía activa (has_active_membership())
+      → si no → DENIED, denial_reason="MEMBERSHIP_INACTIVE"
+
    g. ✅ Todo OK → GRANTED
 
-6. Backend registra el evento en MongoDB (siempre, sea GRANTED o DENIED)
+   > No hay verificación de certificado médico — ese campo (`certificado_medico_url`)
+   > no tiene lógica de vencimiento implementada.
 
-7. Si GRANTED: backend publica evento en Redis para actualizar aforo
+6. Backend registra el evento en AccessLog (PostgreSQL, síncrono) + MongoDB (asíncrono, hilo daemon) — siempre, sea GRANTED o DENIED
 
-8. Backend responde en < 2 segundos:
-   { "status": "GRANTED", "member": { "name": "...", "photo": "..." } }
+7. Publicación de evento de aforo en Redis/WebSocket: **diseñado, no implementado** — ver [WebSockets y Aforo](WebSockets-y-Aforo)
+
+8. Backend responde:
+   { "status": "GRANTED", "message": "Acceso permitido", "denial_reason": null, "access_log": {...} }
    o
-   { "status": "DENIED", "reason": "Membresía vencida" }
+   { "status": "DENIED", "message": "Acceso denegado: MEMBERSHIP_INACTIVE", "denial_reason": "MEMBERSHIP_INACTIVE", "access_log": {...} }
 
-9. Terminal muestra resultado visual:
-   → Verde + nombre + foto si GRANTED
-   → Rojo + motivo si DENIED
+9. Terminal muestra resultado visual (actualmente simulado — `AccesoTerminal.jsx` no está conectado a este endpoint real, ver #28):
+   → Verde si GRANTED
+   → Rojo/amarillo si DENIED
 ```
 
 ---
 
 ## 🏗️ Implementación Técnica
 
+> El código de esta sección es el **real** (`apps/access/utils.py` y `apps/access/views.py`), no un JWT — es una implementación custom con `hmac` + `base64url`.
+
 ### Generación del QR Token
 
 ```python
-# apps/access/services.py
+# apps/access/utils.py
 
-import jwt
-from datetime import datetime, timedelta
-from django.conf import settings
+def generate_dynamic_qr_token(user) -> dict:
+    """
+    Genera un token QR dinámico firmado con HMAC-SHA256 (TTL default 30s).
+    Omite PII (email) del payload expuesto en el código QR.
+    """
+    secret = settings.QR_SECRET_KEY.encode('utf-8')
+    ttl = getattr(settings, 'QR_TOKEN_EXPIRATION_SECONDS', 30)
+    now = int(time.time())
+    jti = str(uuid.uuid4())
 
-def generate_qr_token(member_id: int) -> str:
-    """
-    Genera un JWT de corta duración para uso en QR de acceso.
-    Usa una secret key separada de la de autenticación general.
-    """
-    payload = {
-        "member_id": member_id,
-        "type": "qr_access",
-        "iat": datetime.utcnow(),
-        "exp": datetime.utcnow() + timedelta(minutes=settings.QR_TOKEN_EXPIRY_MINUTES),
+    payload = {'user_id': user.id, 'jti': jti, 'iat': now, 'exp': now + ttl}
+    payload_b64 = _base64url_encode(json.dumps(payload, separators=(',', ':')).encode())
+    signature = hmac.new(secret, payload_b64.encode('utf-8'), hashlib.sha256).digest()
+    signature_b64 = _base64url_encode(signature)
+
+    return {
+        'qr_token': f"{payload_b64}.{signature_b64}",
+        'expires_in': ttl,
+        'expires_at': payload['exp'],
+        'jti': jti,
     }
-    return jwt.encode(payload, settings.QR_SECRET_KEY, algorithm="HS256")
 ```
 
-### Validación del QR Token
+### Validación del QR Token (con anti-replay atómico)
 
 ```python
-# apps/access/services.py
+# apps/access/utils.py
 
-def validate_qr_token(token: str) -> dict:
-    """
-    Valida el QR token y retorna el resultado de la validación.
-    Registra el evento en MongoDB independientemente del resultado.
-    """
-    result = {"status": "DENIED", "reason": None, "member": None}
-    
+def verify_and_consume_token(jti: str, ttl: int = None) -> tuple[bool, str | None]:
+    """cache.add() = SET NX en Redis. Evita condición de carrera TOCTOU."""
+    cache_key = f"qr_used:{jti}"
     try:
-        payload = jwt.decode(token, settings.QR_SECRET_KEY, algorithms=["HS256"])
-        
-        if payload.get("type") != "qr_access":
-            result["reason"] = "Token inválido"
-            return result
-        
-        member = Member.objects.select_related("subscription").get(
-            id=payload["member_id"]
-        )
-        
-        if not member.is_active:
-            result["reason"] = "Socio inactivo"
-            return result
-        
-        if not member.has_active_membership():
-            result["reason"] = "Membresía vencida"
-            return result
-        
-        result["status"] = "GRANTED"
-        result["member"] = {"name": member.full_name, "photo": member.photo_url}
-        
-    except jwt.ExpiredSignatureError:
-        result["reason"] = "QR expirado"
-    except jwt.InvalidTokenError:
-        result["reason"] = "QR inválido"
-    except Member.DoesNotExist:
-        result["reason"] = "Socio no encontrado"
-    
-    return result
+        is_first_use = cache.add(cache_key, True, ttl)
+        if not is_first_use:
+            return False, 'REPLAY_ATTACK'
+        return True, None
+    except Exception:
+        # Fail-open degradado: si Redis cae, permite el paso (con warning en logs)
+        return True, "REDIS_UNAVAILABLE"
+
+
+def verify_dynamic_qr_token(qr_token_str: str, consume: bool = True) -> tuple[bool, str | None, dict | None]:
+    """Verifica firma HMAC, expiración y (opcionalmente) consume el jti anti-replay."""
+    payload_b64, signature_b64 = qr_token_str.rsplit('.', 1)
+    secret = settings.QR_SECRET_KEY.encode('utf-8')
+
+    expected_sig = hmac.new(secret, payload_b64.encode('utf-8'), hashlib.sha256).digest()
+    if not hmac.compare_digest(expected_sig, _base64url_decode(signature_b64)):
+        return False, 'INVALID_SIGNATURE', None
+
+    payload = json.loads(_base64url_decode(payload_b64))
+    if int(time.time()) > payload.get('exp', 0):
+        return False, 'TOKEN_EXPIRED', payload
+
+    if consume:
+        is_valid_use, replay_error = verify_and_consume_token(payload.get('jti'))
+        if not is_valid_use:
+            return False, replay_error, payload
+
+    return True, None, payload
 ```
 
-### Registro en MongoDB
+### Registro en MongoDB (asíncrono)
 
 ```python
-# apps/access/mongo_logger.py
+# apps/access/views.py (fragmento real de ScanQRView.post)
 
-from pymongo import MongoClient
-from django.conf import settings
-from datetime import datetime
+def _async_mongo_log(payload: dict):
+    """Corre en un Thread daemon para no bloquear la respuesta HTTP si Mongo tiene latencia."""
+    log_qr_event(payload)  # core/mongodb.py
 
-def log_access_event(token_payload: dict, result: dict, validated_by_id: int):
-    """
-    Registra cada intento de acceso en MongoDB para auditoría.
-    Se llama siempre, independientemente de si el acceso fue GRANTED o DENIED.
-    """
-    client = MongoClient(settings.MONGO_URI)
-    db = client[settings.MONGO_DB_NAME]
-    
-    db.access_logs.insert_one({
-        "timestamp": datetime.utcnow(),
-        "member_id": token_payload.get("member_id"),
-        "validated_by": validated_by_id,
-        "status": result["status"],
-        "reason": result.get("reason"),
-        "member_name": result.get("member", {}).get("name"),
-    })
+# dentro de ScanQRView.post, tras crear el AccessLog:
+mongo_payload = {
+    "postgres_access_log_id": access_log.id,
+    "timestamp": timezone.now().isoformat(),
+    "access_type": access_type,
+    "status": access_status,
+    "denial_reason": denial_reason,
+    "user_id": user_obj.id if user_obj else None,
+    "scanned_by_id": scanned_by_user.id if scanned_by_user else None,
+    "qr_jti": jti,
+}
+Thread(target=_async_mongo_log, args=(mongo_payload,), daemon=True).start()
 ```
+
+> No existe un archivo `apps/access/mongo_logger.py` separado — la lógica vive inline en `views.py` + `core/mongodb.py` (`log_qr_event`, `get_mongo_db`).
 
 ---
 
 ## 📊 Logs de Auditoría en MongoDB
 
-Cada evento de acceso (GRANTED o DENIED) se registra en MongoDB con el siguiente esquema:
+Cada evento de acceso (GRANTED o DENIED) se registra en MongoDB con el siguiente esquema real (`_async_mongo_log`, `apps/access/views.py`):
 
 ```json
 {
   "_id": "ObjectId(...)",
-  "timestamp": "2026-08-08T10:30:00Z",
-  "member_id": 123,
-  "member_name": "Juan Pérez",
-  "validated_by": 5,
+  "postgres_access_log_id": 42,
+  "timestamp": "2026-08-25T10:30:00.123Z",
+  "access_type": "ENTRY",
   "status": "GRANTED",
-  "reason": null
+  "denial_reason": null,
+  "user_id": 5,
+  "scanned_by_id": 2,
+  "qr_jti": "abc123"
 }
 ```
 
 ```json
 {
   "_id": "ObjectId(...)",
-  "timestamp": "2026-08-08T10:31:00Z",
-  "member_id": 456,
-  "member_name": "Ana García",
-  "validated_by": 5,
+  "postgres_access_log_id": 43,
+  "timestamp": "2026-08-25T10:31:00.456Z",
+  "access_type": "ENTRY",
   "status": "DENIED",
-  "reason": "Membresía vencida"
+  "denial_reason": "MEMBERSHIP_INACTIVE",
+  "user_id": 8,
+  "scanned_by_id": 2,
+  "qr_jti": "def456"
 }
 ```
 
@@ -256,20 +263,22 @@ Cada evento de acceso (GRANTED o DENIED) se registra en MongoDB con el siguiente
 
 ---
 
-## ⚡ Publicación de Eventos para el Aforo
+## ⚡ Publicación de Eventos para el Aforo (diseñado — no implementado)
 
-Después de una validación GRANTED, el backend publica un mensaje en Redis que los consumers de Django Channels distribuyen a todos los clientes del dashboard:
+> ⚠️ Esta sección es **diseño propuesto**. `ScanQRView` real no publica nada en Redis ni llama a ningún `channel_layer.group_send()` — solo escribe en `AccessLog` + MongoDB. Ver el banner de estado en [WebSockets y Aforo](WebSockets-y-Aforo).
+
+La idea es que, después de una validación GRANTED, el backend publique un mensaje en Redis que los consumers de Django Channels distribuyan a todos los clientes del dashboard:
 
 ```python
-# apps/access/services.py
+# apps/access/services.py (propuesto, no implementado)
 
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
-def publish_access_event(member_id: int, event_type: str):
+def publish_access_event(user_id: int, event_type: str):
     """
     Publica un evento de acceso en el channel layer de Redis.
-    El OccupancyConsumer lo distribuye al dashboard en tiempo real.
+    El OccupancyConsumer (propuesto) lo distribuiría al dashboard en tiempo real.
     event_type: 'entry' | 'exit'
     """
     channel_layer = get_channel_layer()
@@ -278,12 +287,12 @@ def publish_access_event(member_id: int, event_type: str):
         {
             "type": "occupancy.update",
             "event": event_type,
-            "member_id": member_id,
+            "user_id": user_id,
         }
     )
 ```
 
-Ver [WebSockets y Aforo](WebSockets-y-Aforo) para la implementación completa del consumer.
+Ver [WebSockets y Aforo](WebSockets-y-Aforo) para el detalle completo del diseño propuesto y el gap real.
 
 ---
 

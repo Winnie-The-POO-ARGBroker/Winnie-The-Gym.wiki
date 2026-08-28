@@ -53,13 +53,13 @@ Winnie The Gym es una aplicación web centralizada que resuelve el problema de l
 | Feature | Descripción | Estado |
 |---|---|---|
 | Auth multi-rol JWT + Google OAuth | Login con email/password y Google, roles administrador/recepcionista/socio | ✅ Completado |
-| Gestión de socios (CRUD) | Alta, edición, baja suave, numeración S-00001 | ✅ Backend completado · 🔄 Frontend pendiente |
-| Membresías y pagos | Planes, membresías, expiración lazy, renovación self-service | ✅ Backend completado · 🔄 Frontend pendiente |
-| Acceso QR dinámico | Motor QR HMAC-SHA256, TTL 30s, anti-replay Redis, validación en < 2s | ✅ Motor implementado · 🔄 Conexión front pendiente |
+| Gestión de socios (CRUD) | Alta, edición, baja suave, numeración S-00001 | ✅ Backend completado · 🔄 Frontend UI lista, conexión a API pendiente ([#29](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/29)) |
+| Membresías y pagos | Planes, membresías, expiración lazy, renovación self-service | ✅ Backend completado · 🔄 Frontend UI lista, conexión a API pendiente ([#41](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/41)) |
+| Acceso QR dinámico | Motor QR HMAC-SHA256, TTL 30s, anti-replay Redis, validación en < 2s | ✅ Motor implementado · 🔄 Frontend en modo demo (mock), conexión pendiente ([#27](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/27), [#28](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/28)) |
 | Logs de auditoría (MongoDB) | Registro asíncrono de cada intento de acceso | ✅ Completado |
-| Aforo en tiempo real (WebSocket) | Dashboard con ocupación en tiempo real | ⬜ Pendiente |
-| Clases grupales | Agenda, cupo, reservas de socios | ⬜ Pendiente |
-| Reportes PDF/CSV | Exportación de datos de socios, ingresos y asistencia | ⬜ Pendiente |
+| Aforo en tiempo real (WebSocket) | Dashboard con ocupación en tiempo real | ⬜ Pendiente — sin consumer implementado (ruteo WS vacío en `core/asgi.py`); frontend solo simula en modo DEV ([#34](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/34)) |
+| Clases grupales | Agenda, cupo, inscripción con control de aforo | ✅ Backend completado (`apps/classes`: modelos `Clase`/`InscripcionClase`) · ✅ Frontend admin completado (calendario, alta, asistencia) · 🔄 Falta acción de cancelar inscripción ([#42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42)) |
+| Reportes PDF/CSV | Exportación de datos de socios, ingresos y asistencia | ⬜ Pendiente — `apps/reports` no existe todavía ([#33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33)) |
 
 ---
 

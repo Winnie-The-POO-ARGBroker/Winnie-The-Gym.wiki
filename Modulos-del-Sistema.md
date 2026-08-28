@@ -17,8 +17,8 @@
 | [`apps.members`](#appsmembers) | Perfiles de socios, lifecycle | Implementado | `users` |
 | [`apps.memberships`](#appsmemberships) | Planes y membresías | Implementado | `members` |
 | [`apps.access`](#appsaccess) | Motor QR: generación y validación | Implementado | `members`, `memberships` |
-| [`apps.classes`](#appsclasses) | Clases grupales, horarios, reservas | Stub — sin implementar | `members` |
-| [`apps.reports`](#appsreports) | Exportación PDF/CSV | Stub — sin implementar | todos |
+| [`apps.classes`](#appsclasses) | Clases grupales recurrentes, cupo, inscripción y asistencia | Implementado (PR #40) | `members` |
+| `apps.reports` | Exportación PDF/CSV | No existe — backlog ([#33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33)) | — |
 
 ---
 
@@ -54,8 +54,8 @@ POST /api/auth/logout/
 ```
 apps/users/
 ├── models.py       ← CustomUser con campo rol
-├── serializers.py  ← UserSerializer, LoginSerializer
-├── views.py        ← Auth views
+├── serializers.py  ← UserDetailsSerializer, CustomJWTSerializer, ProfileSerializer, ProfileCompleteSerializer
+├── views.py        ← GoogleLoginView, ProfileView, CompleteProfileView
 └── urls.py
 ```
 
@@ -80,18 +80,19 @@ apps/users/
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `user` | OneToOneField(User) | Usuario vinculado (rol socio) |
-| `numero_socio` | CharField | Secuencia S-00001 |
+| `usuario` | OneToOneField(User) | Usuario vinculado (rol socio) |
+| `numero_socio` | CharField (unique) | Secuencia S-00001, generada por `nextval('socio_numero_seq')` |
 | `nombre` | CharField | Nombre del socio |
 | `apellido` | CharField | Apellido del socio |
-| `dni` | CharField | Documento de identidad |
+| `dni` | CharField (unique) | Documento de identidad |
 | `telefono` | CharField | Teléfono de contacto |
-| `fecha_nacimiento` | DateField | Fecha de nacimiento |
-| `genero` | CharField | Género |
+| `certificado_medico_url` | URLField | Link al certificado médico (blank permitido) |
 | `estado` | CharField | activo / suspendido / baja |
 | `fecha_baja` | DateField | Fecha de baja (nullable) |
-| `updated_at` | DateTimeField | Última modificación |
-| `observaciones` | TextField | Notas internas (nullable) |
+| `observaciones` | TextField | Notas internas (blank permitido) |
+| `created_at` / `updated_at` | DateTimeField | Timestamps |
+
+> No existen los campos `fecha_nacimiento` ni `genero` en el modelo real.
 
 ### Endpoints
 
@@ -101,18 +102,20 @@ GET|PATCH  /api/members/socios/<pk>/
 POST       /api/members/socios/<pk>/dar-baja/
 ```
 
+Permisos: lectura vía `IsReceptionistOrAdmin`; `create`/`update`/`partial_update`/`destroy`/`dar-baja` requieren `IsAdminOnly` (`apps/members/views.py`).
+
 ### Estructura interna
 
 ```
 apps/members/
 ├── models.py       ← Socio
-├── serializers.py
-├── views.py
-├── filters.py      ← Filtrado por estado
+├── serializers.py  ← SocioSerializer
+├── services.py     ← dar_baja(socio) — transición de estado idempotente
+├── views.py        ← SocioViewSet (ModelViewSet)
 └── urls.py
 ```
 
-> Los certificados médicos (`MedicalCertificate`) no están implementados.
+> Los certificados médicos se referencian por URL (`certificado_medico_url`); no hay un modelo `MedicalCertificate` ni upload de archivos implementado.
 
 ---
 
@@ -135,12 +138,14 @@ apps/members/
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `nombre` | CharField | Nombre del plan |
-| `duracion_dias` | IntegerField | Duración en días |
-| `precio` | DecimalField | Precio del plan |
-| `descripcion` | TextField | Descripción |
-| `clases_asignadas` | IntegerField | Clases incluidas por mes |
+| `nombre` | CharField (unique) | Nombre del plan |
+| `duracion_dias` | PositiveIntegerField | Duración en días |
+| `precio` | DecimalField | Precio del plan (≥ 0, validado) |
+| `clases_asignadas` | PositiveIntegerField | Clases incluidas por mes |
 | `activo` | BooleanField | Plan disponible para asignar |
+| `created_at` / `updated_at` | DateTimeField | Timestamps |
+
+> No existe el campo `descripcion` en el modelo real.
 
 ### Modelo `Membresia`
 
@@ -150,7 +155,7 @@ apps/members/
 | `plan` | ForeignKey(PlanMembresia) | Plan asignado |
 | `fecha_inicio` | DateField | Inicio de la membresía |
 | `fecha_fin` | DateField | Vencimiento |
-| `estado` | CharField | activa / vencida / suspendida / cancelada |
+| `estado` | CharField | activa / vencida / suspendida / cancelada / `pendiente_pago` (reservado, nunca escribible vía API) |
 
 ### Endpoints
 
@@ -162,6 +167,8 @@ GET|PATCH  /api/memberships/membresias/<pk>/
 GET        /api/memberships/me/
 POST       /api/memberships/me/renew/
 ```
+
+> **Nota de estado (2026-08-28):** estos endpoints existen y funcionan en el backend, pero el frontend de gestión de planes (`AdminPlanesPage`) todavía no los consume — opera 100% contra `adminMockData.js`. Ver [issue #41](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/41).
 
 ### Estructura interna
 
@@ -197,49 +204,52 @@ apps/memberships/
 ### Flujo de validación
 
 ```
-1. Socio solicita QR → GET /api/access/qr/generate/
+1. Socio solicita QR → GET /api/access/qr/generate/ (IsAuthenticated)
 2. Backend genera token HMAC-SHA256 con JTI único (TTL 30s)
-3. Recepcionista escanea → POST /api/access/qr/scan/
-4. Backend verifica:
+3. Recepcionista/admin escanea → POST /api/access/qr/scan/ (IsReceptionistOrAdmin)
+4. Backend verifica (verify_dynamic_qr_token con consume=True):
    a. Firma HMAC válida
    b. Token no expirado
-   c. JTI no usado antes (Redis anti-replay, SET NX)
-   d. Socio en estado activo
-   e. Membresía activa y no vencida
-5. Registra en AccessLog (PostgreSQL) + MongoDB
-6. Respuesta: granted: true/false con denial_reason si corresponde
+   c. JTI no usado antes (anti-replay, consumido atómicamente)
+   d. Usuario activo (is_active)
+   e. Membresía activa (has_active_membership())
+5. Registra en AccessLog (PostgreSQL, síncrono) + MongoDB (asíncrono, hilo daemon)
+6. Respuesta: { "status": "GRANTED"|"DENIED", "message": "...", "denial_reason": "...", "access_log": {...} }
 ```
 
 ### Modelo `AccessLog`
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `user` | ForeignKey(User) | Usuario que intentó el acceso |
-| `timestamp` | DateTimeField | Momento del intento |
-| `granted` | BooleanField | Si se concedió el acceso |
-| `denial_reason` | CharField | Motivo de denegación (nullable) |
-| `qr_jti` | CharField | Identificador único del token QR |
-| `validated_by` | ForeignKey(User) | Recepcionista/admin que escaneó (nullable) |
+| `user` | ForeignKey(User, null) | Usuario cuyo QR fue escaneado |
+| `timestamp` | DateTimeField (auto_now_add) | Momento del intento |
+| `access_type` | CharField | `ENTRY` / `EXIT` |
+| `status` | CharField | `GRANTED` / `DENIED` |
+| `denial_reason` | CharField (nullable) | `TOKEN_EXPIRED`, `INVALID_SIGNATURE`, `INVALID_TOKEN`, `REPLAY_ATTACK`, `MEMBERSHIP_INACTIVE`, `NO_MEMBERSHIP`, `USER_SUSPENDED`, `UNKNOWN_USER` |
+| `qr_jti` | CharField (nullable) | Identificador único del token QR |
+| `scanned_by` | ForeignKey(User, null) | Recepcionista/admin que escaneó |
+
+> Los nombres reales son `access_type`/`status`/`scanned_by` — el modelo **no** tiene campos `granted` ni `validated_by`.
 
 ### Clases de permiso (`apps/access/permissions.py`)
 
 ```python
 class IsReceptionistOrAdmin(BasePermission):
-    # Verifica rol in ('administrador', 'recepcionista')
+    # True si is_staff/is_superuser, o rol in ('administrador', 'recepcionista')
 
 class IsSocio(BasePermission):
-    # Verifica rol == 'socio' y hasattr(user, 'socio')
+    # True si rol == 'socio' y hasattr(user, 'socio')
 
 class IsAdminOnly(BasePermission):
-    # Verifica rol == 'administrador' o is_superuser
+    # True si rol == 'administrador' o is_superuser
 ```
 
 ### Endpoints
 
 ```
-GET  /api/access/qr/generate/    → socio obtiene su QR (IsSocio)
+GET  /api/access/qr/generate/    → obtiene QR propio (IsAuthenticated)
 POST /api/access/qr/scan/        → recepcionista/admin valida QR (IsReceptionistOrAdmin)
-GET  /api/access/logs/           → logs de acceso (filtrado por rol)
+GET  /api/access/logs/           → logs de acceso — socios ven solo los propios, staff/admin ven todos
 ```
 
 ### Estructura interna
@@ -247,33 +257,90 @@ GET  /api/access/logs/           → logs de acceso (filtrado por rol)
 ```
 apps/access/
 ├── models.py        ← AccessLog
-├── serializers.py
-├── views.py
-├── permissions.py   ← IsReceptionistOrAdmin, IsSocio, IsAdminOnly
-├── services.py      ← qr_generator, qr_validator, log_writer
-├── mongo_logger.py  ← Escritura de logs detallados en MongoDB
+├── serializers.py    ← GenerateQRResponseSerializer, ScanQRSerializer, AccessLogSerializer
+├── views.py          ← GenerateQRView, ScanQRView, AccessLogListView
+├── permissions.py    ← IsReceptionistOrAdmin, IsSocio, IsAdminOnly (reutilizadas por members/memberships/classes)
+├── services.py       ← has_active_membership()
+├── utils.py          ← generate_dynamic_qr_token(), verify_dynamic_qr_token()
+├── emails.py         ← notificaciones por email
 └── urls.py
 ```
+
+> La escritura en MongoDB vive inline en `views.py` (`_async_mongo_log`, disparado en un `Thread` daemon) + `core/mongodb.py` (`log_qr_event`) — no existe un archivo `mongo_logger.py` separado.
 
 ---
 
 ## `apps.classes`
 
-<img src="https://img.shields.io/badge/Estado-En%20Construcción-orange?style=flat-square" />
+<img src="https://img.shields.io/badge/Estado-Implementado-brightgreen?style=flat-square" />
 
-**Stub — sin implementar.** La app existe en el directorio `apps/classes/` pero no tiene modelos, vistas ni URLs. No está montada en `core/urls.py`. Ningún endpoint de clases está disponible.
+**Responsabilidad:** Gestiona las clases grupales recurrentes del gimnasio (no sesiones puntuales) y la inscripción/asistencia de socios, con control de cupo y lista de espera.
 
-La implementación futura incluirá: tipos de clases, sesiones con cupo, reservas de socios, lista de espera.
+> ⚠️ El modelo real (`Clase` recurrente semanal + `InscripcionClase`) es distinto al originalmente especificado en el issue de backlog (`TipoClase`/`SesionClase`/`Reserva` con sesiones puntuales). Ver [issue #42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42) para la decisión pendiente de alineación, y falta el endpoint de **cancelar inscripción**.
+
+### Modelo `Clase`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `nombre` | CharField | Nombre de la clase |
+| `categoria` | CharField (choices) | funcional / spinning / crossfit / pilates / yoga / boxeo / hiit |
+| `descripcion` | TextField | Descripción (blank permitido) |
+| `dia` | CharField (choices) | lunes … domingo |
+| `hora` | TimeField | Horario de inicio |
+| `duracion_min` | PositiveIntegerField | Duración en minutos |
+| `sala` | CharField | Sala asignada |
+| `instructor` | CharField | Nombre del instructor |
+| `cupo_maximo` | PositiveIntegerField | Cupo de la clase |
+| `lista_espera_max` | PositiveIntegerField | Tope de lista de espera |
+| `cancelacion_horas` | PositiveIntegerField | Horas mínimas de anticipación para cancelar |
+| `planes_habilitados` | JSONField | Planes que pueden inscribirse |
+| `recurrencia` / `dias_recurrencia` | CharField / JSONField | Metadata de recurrencia semanal |
+| `estado` | CharField (choices) | activa / cancelada / finalizada |
+| `cupos_reservados` | property (read-only) | Cuenta inscripciones con `en_espera=False` |
+
+### Modelo `InscripcionClase`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `clase` | ForeignKey(Clase) | Clase a la que pertenece |
+| `socio` | ForeignKey(Socio) | Socio inscripto |
+| `asistio` | BooleanField | Marca de asistencia |
+| `en_espera` | BooleanField | Si quedó en lista de espera al inscribirse |
+
+`unique_together = ('clase', 'socio')` — un socio no puede duplicar inscripción.
+
+### Lógica de negocio (`services.py`)
+
+`inscribir_socio(clase, socio)`: rechaza inscripción duplicada; si `cupo_maximo` está lleno, pasa a lista de espera hasta `lista_espera_max`; si ambos están completos, lanza `ValidationError`.
+
+### Endpoints
+
+```
+GET|POST   /api/classes/clases/                 → IsAuthenticated (lectura); IsAdminOnly (create/update/destroy)
+GET|PATCH  /api/classes/clases/<pk>/
+POST       /api/classes/clases/<pk>/inscribir/  → IsSocio
+GET|POST   /api/classes/inscripciones/           → IsReceptionistOrAdmin
+```
+
+> No existe todavía un endpoint para **cancelar** una inscripción — solo `inscribir`. Ver [issue #42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42).
+
+### Estructura interna
+
+```
+apps/classes/
+├── models.py       ← Clase, InscripcionClase
+├── serializers.py  ← ClaseSerializer, ClaseDetailSerializer, InscripcionClaseSerializer
+├── services.py     ← inscribir_socio()
+├── views.py        ← ClaseViewSet, InscripcionClaseViewSet
+├── tests/          ← test_classes_crud.py, test_inscribir_flow.py, test_inscripciones_views.py
+└── urls.py
+```
 
 ---
 
-## `apps.reports`
+## Módulo pendiente: reportes (backlog)
 
-<img src="https://img.shields.io/badge/Estado-En%20Construcción-orange?style=flat-square" />
-
-**Stub — sin implementar.** La app existe en el directorio `apps/reports/` pero no tiene modelos, vistas ni URLs. No está montada en `core/urls.py`. Ningún endpoint de reportes está disponible.
-
-La implementación futura incluirá: reportes de socios, ingresos, asistencia y accesos, exportables en PDF y CSV.
+`apps/reports` **no existe** como carpeta en el repositorio — no hay stub, ni modelos, ni URLs montadas. Es trabajo de backlog puro. Ver [issue #33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33) para el alcance planeado (reportes de socios, ingresos, asistencia y accesos, exportables en PDF y CSV).
 
 ---
 
@@ -281,10 +348,12 @@ La implementación futura incluirá: reportes de socios, ingresos, asistencia y 
 
 ```
 users ←── members ←── memberships
-                            │
-              ┌─────────────┘
-              ▼
-           access ──logs──→ AccessLog (PostgreSQL) + MongoDB
+              │             │
+              └──────┬──────┘
+                     ▼
+                  access ──logs──→ AccessLog (PostgreSQL) + MongoDB
+                     │
+              members ←── classes (InscripcionClase referencia members.Socio)
 ```
 
 > Las flechas indican dependencia (quién conoce a quién), no flujo de datos. La comunicación directa entre apps siempre pasa por la capa de servicios o signals de Django.

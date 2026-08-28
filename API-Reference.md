@@ -17,7 +17,8 @@ Todos los endpoints usan el prefijo `/api/`. La autenticación se realiza envian
 - [Acceso QR (`apps/access`)](#acceso-qr-appsaccess)
 - [Socios (`apps/members`)](#socios-appsmembers)
 - [Membresías (`apps/memberships`)](#membresías-appsmemberships)
-- [Clases y Reportes](#clases-y-reportes)
+- [Clases (`apps/classes`)](#clases-appsclasses)
+- [Reportes (no implementado)](#reportes-no-implementado)
 
 ---
 
@@ -104,7 +105,7 @@ POST /api/auth/complete-profile/
 
 Requiere autenticación. Solo disponible cuando `is_profile_complete = false`. Crea el registro `Socio` y marca el perfil como completo.
 
-**Body:** datos personales del socio (nombre, apellido, DNI, teléfono, fecha_nacimiento, genero).
+**Body:** datos personales del socio (`nombre`, `apellido`, `dni`, `telefono`).
 
 ---
 
@@ -161,9 +162,9 @@ Requiere autenticación. Invalida el refresh token.
 GET /api/access/qr/generate/
 ```
 
-<img src="https://img.shields.io/badge/Permiso-IsSocio-green?style=flat-square" />
+<img src="https://img.shields.io/badge/Permiso-IsAuthenticated-green?style=flat-square" />
 
-Solo disponible para el rol `socio`. Devuelve un token HMAC-SHA256 con TTL de 30 segundos. Cada llamada genera un nuevo token (invalida el anterior via Redis anti-replay).
+Disponible para cualquier usuario autenticado (no exclusivo de `socio` en el código actual). Devuelve un token HMAC-SHA256 con TTL de 30 segundos.
 
 **Response 200:**
 ```json
@@ -183,32 +184,48 @@ POST /api/access/qr/scan/
 
 <img src="https://img.shields.io/badge/Permiso-IsReceptionistOrAdmin-orange?style=flat-square" />
 
-Solo disponible para `recepcionista` y `administrador`. Valida el token QR, verifica membresía activa y estado del socio, y registra el intento en `AccessLog` + MongoDB.
+Solo disponible para `recepcionista`, `administrador`, o `is_staff`/`is_superuser`. Valida el token QR (consumo atómico anti-replay), verifica usuario activo y membresía activa, y registra el intento en `AccessLog` (síncrono) + MongoDB (asíncrono).
 
 **Body:**
 ```json
 {
-  "token": "<hmac_qr_token>"
+  "qr_token": "<hmac_qr_token>",
+  "access_type": "ENTRY"
 }
 ```
+
+`access_type` acepta `ENTRY` o `EXIT`.
 
 **Response 200 — acceso concedido:**
 ```json
 {
-  "granted": true,
-  "socio": { "nombre": "...", "numero_socio": "S-00001" }
+  "status": "GRANTED",
+  "message": "Acceso permitido",
+  "denial_reason": null,
+  "access_log": {
+    "id": 42,
+    "user": 5,
+    "timestamp": "2026-08-25T10:30:00Z",
+    "access_type": "ENTRY",
+    "status": "GRANTED",
+    "denial_reason": null,
+    "qr_jti": "abc123",
+    "scanned_by": 2
+  }
 }
 ```
 
-**Response 200 — acceso denegado:**
+**Response 403 — acceso denegado:**
 ```json
 {
-  "granted": false,
-  "denial_reason": "membership_expired"
+  "status": "DENIED",
+  "message": "Acceso denegado: MEMBERSHIP_INACTIVE",
+  "denial_reason": "MEMBERSHIP_INACTIVE",
+  "access_log": { "...": "..." }
 }
 ```
 
-Posibles valores de `denial_reason`: `token_expired`, `token_invalid`, `token_replayed`, `socio_inactive`, `membership_expired`, `membership_not_found`.
+Valores reales de `denial_reason` (mayúsculas, `apps/access/models.py`): `TOKEN_EXPIRED`, `INVALID_SIGNATURE`, `INVALID_TOKEN`, `REPLAY_ATTACK`, `MEMBERSHIP_INACTIVE`, `NO_MEMBERSHIP`, `USER_SUSPENDED`, `UNKNOWN_USER`.
 
 ---
 
@@ -221,7 +238,7 @@ GET /api/access/logs/
 <img src="https://img.shields.io/badge/Permiso-Por%20rol-lightgray?style=flat-square" />
 
 - `socio`: devuelve solo sus propios logs.
-- `recepcionista` / `administrador`: devuelve todos los logs.
+- `recepcionista` / `administrador` / staff: devuelve todos los logs. Soporta query params `user_id` (solo para privilegiados), `status`, `access_type`.
 
 **Response 200:**
 ```json
@@ -230,10 +247,11 @@ GET /api/access/logs/
     "id": 1,
     "user": 5,
     "timestamp": "2026-08-25T10:30:00Z",
-    "granted": true,
+    "access_type": "ENTRY",
+    "status": "GRANTED",
     "denial_reason": null,
     "qr_jti": "abc123",
-    "validated_by": 2
+    "scanned_by": 2
   }
 ]
 ```
@@ -255,7 +273,7 @@ POST /api/members/socios/
 
 `GET` devuelve la lista de socios con filtros por `estado`. `POST` crea un nuevo registro de socio (requiere `administrador`).
 
-**Campos del socio:** `id`, `user`, `numero_socio` (S-00001), `nombre`, `apellido`, `dni`, `telefono`, `fecha_nacimiento`, `genero`, `estado` (activo/suspendido/baja), `fecha_baja`, `updated_at`, `observaciones`.
+**Campos del socio:** `id`, `usuario`, `numero_socio` (S-00001), `nombre`, `apellido`, `dni`, `telefono`, `estado` (activo/suspendido/baja), `fecha_baja`, `observaciones`, `created_at`. No existen `fecha_nacimiento` ni `genero`.
 
 ---
 
@@ -295,7 +313,7 @@ POST /api/memberships/planes/
 
 `GET` es público para usuarios autenticados. `POST` requiere `administrador`.
 
-**Campos de `PlanMembresia`:** `id`, `nombre`, `duracion_dias`, `precio`, `descripcion`, `clases_asignadas`, `activo`.
+**Campos de `PlanMembresia`:** `id`, `nombre`, `duracion_dias`, `precio`, `clases_asignadas`, `activo`, `created_at`, `updated_at`. No existe el campo `descripcion`.
 
 ---
 
@@ -317,9 +335,9 @@ GET  /api/memberships/membresias/
 POST /api/memberships/membresias/
 ```
 
-<img src="https://img.shields.io/badge/Permiso-IsReceptionistOrAdmin-orange?style=flat-square" />
+<img src="https://img.shields.io/badge/Permiso-GET%3A%20IsReceptionistOrAdmin%20·%20POST%3A%20IsAdminOnly-orange?style=flat-square" />
 
-**Campos de `Membresia`:** `id`, `socio`, `plan`, `fecha_inicio`, `fecha_fin`, `estado` (activa/vencida/suspendida/cancelada). El estado se evalúa de forma lazy en cada lectura.
+**Campos de `Membresia`:** `id`, `socio`, `plan`, `fecha_inicio`, `fecha_fin`, `estado` (activa/vencida/suspendida/cancelada/`pendiente_pago` — reservado, no escribible vía API). El estado se evalúa de forma lazy en cada lectura.
 
 ---
 
@@ -369,18 +387,81 @@ Permite al socio renovar su propia membresía. Extiende `fecha_fin` según la du
 
 ---
 
-## Clases y Reportes
+## Clases (`apps/classes`)
 
-### `apps/classes`
+<img src="https://img.shields.io/badge/App-apps%2Fclasses-purple?style=flat-square" />
+<img src="https://img.shields.io/badge/Estado-Implementado-brightgreen?style=flat-square" />
 
-<img src="https://img.shields.io/badge/Estado-En%20Construcción-orange?style=flat-square" />
+> Modelo de clase **recurrente semanal** (no sesiones puntuales) — ver [Módulos del Sistema](Modulos-del-Sistema#appsclasses) para el detalle y la decisión pendiente en [#42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42).
 
-La app `apps/classes` existe como stub pero **no tiene modelos, vistas ni URLs implementadas**. No está montada en `core/urls.py`. Pendiente de implementación.
+### Listar y crear clases
+
+```
+GET  /api/classes/clases/
+POST /api/classes/clases/
+```
+
+<img src="https://img.shields.io/badge/Permiso-GET%3A%20IsAuthenticated%20·%20POST%3A%20IsAdminOnly-orange?style=flat-square" />
+
+**Campos de `Clase`:** `id`, `nombre`, `categoria`, `descripcion`, `dia`, `hora`, `duracion_min`, `sala`, `instructor`, `cupo_maximo`, `cupos_reservados` (read-only), `lista_espera_max`, `cancelacion_horas`, `planes_habilitados`, `recurrencia`, `dias_recurrencia`, `estado`, `created_at`, `updated_at`.
 
 ---
 
-### `apps/reports`
+### Detalle, edición y baja de clase
 
-<img src="https://img.shields.io/badge/Estado-En%20Construcción-orange?style=flat-square" />
+```
+GET    /api/classes/clases/<pk>/
+PATCH  /api/classes/clases/<pk>/
+DELETE /api/classes/clases/<pk>/
+```
 
-La app `apps/reports` existe como stub pero **no tiene modelos, vistas ni URLs implementadas**. No está montada en `core/urls.py`. Pendiente de implementación.
+<img src="https://img.shields.io/badge/Permiso-IsAdminOnly%20para%20PATCH%2FDELETE-red?style=flat-square" />
+
+El detalle (`GET`) incluye además el array `inscripciones` con cada `InscripcionClase` de esa clase.
+
+---
+
+### Inscribirse a una clase (socio)
+
+```
+POST /api/classes/clases/<pk>/inscribir/
+```
+
+<img src="https://img.shields.io/badge/Permiso-IsSocio-green?style=flat-square" />
+
+Inscribe al socio autenticado. Si `cupo_maximo` está lleno, pasa a lista de espera (`en_espera: true`) hasta `lista_espera_max`; si también está llena, responde `400` con `{"detail": "La clase y su lista de espera están completas."}`. Rechaza inscripción duplicada.
+
+**Response 201:**
+```json
+{
+  "id": 10,
+  "clase": 3,
+  "socio": 7,
+  "socio_nombre": "Ana",
+  "socio_apellido": "Gómez",
+  "socio_numero": "S-00007",
+  "asistio": false,
+  "en_espera": false,
+  "created_at": "2026-08-28T10:00:00Z"
+}
+```
+
+> ⚠️ **No existe** un endpoint para cancelar la inscripción — solo `inscribir`. Ver [issue #42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42).
+
+---
+
+### Gestión de inscripciones (recepción/admin)
+
+```
+GET|POST  /api/classes/inscripciones/
+```
+
+<img src="https://img.shields.io/badge/Permiso-IsReceptionistOrAdmin-orange?style=flat-square" />
+
+Usado para marcar asistencia (`asistio`) y administrar inscripciones desde la terminal de recepción o el panel de administrador.
+
+---
+
+## Reportes (no implementado)
+
+`apps/reports` **no existe** como app en el repositorio — no hay endpoints disponibles. Es trabajo de backlog puro, ver [issue #33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33).

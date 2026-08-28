@@ -89,6 +89,19 @@ MONGO_DB_NAME=winnie_audit
 REDIS_URL=rediss://<upstash_url>:6379
 QR_SECRET_KEY=<secret>
 QR_TOKEN_EXPIRATION_SECONDS=30
+
+# SMTP (ver Variables de Entorno — faltan en este ejemplo)
+EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+EMAIL_HOST=<smtp_host>
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=<smtp_user>
+EMAIL_HOST_PASSWORD=<smtp_password>
+DEFAULT_FROM_EMAIL=Winnie Gym <noreply@winniegym.com>
+
+# Google OAuth — requeridas por core/settings/base.py pero ausentes de backend/.env.example (ver Variables de Entorno)
+GOOGLE_CLIENT_ID=<google_client_id>
+GOOGLE_CLIENT_SECRET=<google_client_secret>
 ```
 
 ---

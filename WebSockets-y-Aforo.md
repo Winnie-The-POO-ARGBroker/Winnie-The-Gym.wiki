@@ -6,6 +6,24 @@
   <img src="https://img.shields.io/badge/Frontend-WebSocket%20API-61DAFB?style=for-the-badge" />
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Estado-DISEÑO%20%2F%20NO%20IMPLEMENTADO-critical?style=for-the-badge" />
+</p>
+
+---
+
+> ## ⚠️ Estado real (2026-08-28)
+>
+> **Todo el contenido de esta página describe el diseño propuesto — nada de esto está implementado en el backend real todavía.**
+>
+> - `core/asgi.py` (no `core/asgi.py (propuesto)`) define el ruteo WebSocket **vacío**: `'websocket': AuthMiddlewareStack(URLRouter([]))`.
+> - No existen `apps/access/consumers.py` ni `apps/access/routing.py` en el repositorio.
+> - No existe `process_successful_entry()` ni ningún `channel_layer.group_send()` en `apps/access/services.py` real.
+> - En el frontend, `AforoMonitor.jsx` (`frontend/src/pages/recepcion/AforoMonitor.jsx`) usa una **conexión mock, activa solo en modo DEV** (comentario explícito en el código: "Mock WebSocket connection — only runs in DEV to avoid fake data in PROD"). No hay cliente WebSocket real ni hooks `useWebSocket`/`useOccupancy` en `frontend/src/hooks/`.
+> - Seguimiento: [issue #34](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/34).
+>
+> Se conserva el resto de la página como referencia de diseño para cuando se implemente.
+
 ---
 
 ## 🎯 Objetivo
@@ -73,7 +91,7 @@ Para el dashboard de aforo, WebSockets es la elección correcta: el evento ocurr
 ### Configuración de ASGI
 
 ```python
-# config/asgi.py
+# core/asgi.py (propuesto)
 
 import os
 from django.core.asgi import get_asgi_application
@@ -81,7 +99,7 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
 from apps.access.routing import websocket_urlpatterns
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings.development")
 
 application = ProtocolTypeRouter({
     "http": get_asgi_application(),
@@ -94,7 +112,7 @@ application = ProtocolTypeRouter({
 ### Configuración del Channel Layer (Redis)
 
 ```python
-# config/settings/base.py
+# core/settings/base.py (propuesto)
 
 CHANNEL_LAYERS = {
     "default": {

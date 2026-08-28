@@ -20,9 +20,10 @@ Winnie The Gym sigue una arquitectura **cliente-servidor desacoplada** donde el 
 │  ├── TanStack Query  → gestión de cache y fetching              │
 │  ├── Zustand         → estado global (auth, UI)                 │
 │  ├── React Router v6 → rutas por rol                            │
-│  └── WebSocket client → aforo en tiempo real                   │
+│  └── WebSocket client → aforo en tiempo real (mock en DEV;      │
+│                          sin cliente real conectado aún)        │
 └────────────────────────┬────────────────────────────────────────┘
-                         │ HTTP/REST + WebSocket
+                         │ HTTP/REST (+ WebSocket, diseñado — no implementado)
 ┌────────────────────────▼────────────────────────────────────────┐
 │                      BACKEND (Django 5.0.6)                     │
 │                                                                 │
@@ -30,12 +31,11 @@ Winnie The Gym sigue una arquitectura **cliente-servidor desacoplada** donde el 
 │  ├── apps.users        → auth, JWT, Google OAuth, roles         │
 │  ├── apps.members      → perfiles, certificados médicos         │
 │  ├── apps.memberships  → planes, suscripciones, pagos           │
-│  ├── apps.classes      → clases grupales, cupo, reservas        │
-│  ├── apps.access       → motor QR: generación y validación      │
-│  └── apps.reports      → exportación PDF/CSV                   │
+│  ├── apps.classes      → clases grupales, cupo, inscripción     │
+│  └── apps.access       → motor QR: generación y validación      │
 │                                                                 │
-│  Django Channels (ASGI)                                         │
-│  └── OccupancyConsumer → WebSocket para aforo en tiempo real    │
+│  Django Channels (ASGI) — scaffolding presente, sin consumers    │
+│  └── (planeado) OccupancyConsumer → WebSocket para aforo        │
 └──────┬────────────────┬──────────────────────┬──────────────────┘
        │                │                      │
 ┌──────▼──────┐  ┌──────▼──────┐  ┌──────────▼──────────┐
@@ -46,6 +46,8 @@ Winnie The Gym sigue una arquitectura **cliente-servidor desacoplada** donde el 
 │ transacc.   │  │ layer WS    │  │ Historial QR        │
 └─────────────┘  └─────────────┘  └─────────────────────┘
 ```
+
+> ⚠️ **Nota de estado:** `apps.reports` (exportación PDF/CSV) todavía **no existe** en el código — es trabajo de backlog (ver [issue #33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33)). El WebSocket de aforo está diseñado pero el ruteo ASGI real está vacío (`core/asgi.py`: `URLRouter([])`) — ver [WebSockets y Aforo](WebSockets-y-Aforo) para el detalle del gap.
 
 ---
 
@@ -58,20 +60,23 @@ La arquitectura del frontend sigue una separación estricta de responsabilidades
 ```
 src/
 ├── components/
-│   ├── ui/          ← Átomos: Button, Input, Modal, Badge, Card
-│   └── shared/      ← Compuestos: MemberCard, ClassCard, QRDisplay
+│   ├── ui/          ← Átomos: Button, Badge, Skeleton, EmptyState, WinnieLogo
+│   ├── layout/       ← AppLayout, TopBar (soporta backAction), Sidebar, MemberLayout, AppBottomNav
+│   ├── routing/      ← Guards: ProtectedRoute, PublicRoute, CompleteProfileRoute
+│   └── <dominio>/    ← Compuestos por dominio: admin/, classes/, dashboard/, recepcion/, socio/
 ├── pages/
-│   ├── auth/        ← Login, Google OAuth callback
-│   ├── admin/       ← Dashboard, gestión socios, clases, reportes
-│   ├── receptionist/← Terminal de validación QR
-│   └── member/      ← Credencial, QR, reservas propias
-├── layouts/         ← AdminLayout, MemberLayout
-├── hooks/           ← useAuth, useWebSocket, useQR
-├── stores/          ← authStore, uiStore (Zustand)
-└── services/        ← API calls por dominio: members.js, classes.js
+│   ├── admin/        ← Gestión de socios, planes de membresía
+│   ├── recepcion/    ← Terminal de acceso QR, gestión de socios en mostrador
+│   ├── socio/         ← Portal del socio: credencial digital, clases
+│   └── *.jsx          ← Páginas raíz (Login, Dashboard, Profile, clases/asistencia — sufijo `Page` obligatorio)
+├── constants/        ← Config compartida: disciplinas.js, navIcons.js
+├── hooks/            ← Custom hooks: useAuth, useClassAttendees
+│   └── queries/       ← Hooks de TanStack Query: useProfile, useUpdateProfile
+├── stores/           ← Zustand: authStore (sesión y rol), themeStore (tema)
+└── services/         ← API calls por dominio + api.js (Axios + interceptores)
 ```
 
-> ⚠️ **Regla arquitectural crítica:** `components/` **nunca** importa de `stores/` ni de `services/`. La lógica va en `hooks/`, el estado global en `stores/`, y las `pages/` orquestan todo.
+> ⚠️ **Regla arquitectural crítica:** `components/` **nunca** importa de `stores/` ni de `services/`. La lógica va en `hooks/`, el estado global en `stores/`, y las `pages/` orquestan todo. Ver también las convenciones de frontend documentadas en el [README del repo](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym#-lineamientos-frontend) (patrón de layout, `TopBar.backAction`, tokens semánticos, guards de DEV).
 
 ### Backend — Apps de Django
 
@@ -82,10 +87,11 @@ apps/
 ├── users/       ← Auth base, JWT, Google OAuth, sistema de roles
 ├── members/     ← Perfiles de socios, certificados médicos
 ├── memberships/ ← Planes, suscripciones activas, historial de pagos
-├── classes/     ← Clases grupales, horarios, cupo, reservas
-├── access/      ← Motor QR: generación de tokens, validación, entry logs
-└── reports/     ← Motor de exportación PDF/CSV
+├── classes/     ← Clases grupales recurrentes, cupo, inscripción y asistencia
+└── access/      ← Motor QR: generación de tokens, validación, entry logs
 ```
+
+> `apps/reports/` (exportación PDF/CSV) todavía no existe como carpeta — es trabajo de backlog, ver [issue #33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33).
 
 ---
 
@@ -122,11 +128,13 @@ Backend
   └── django-allauth → integración Google OAuth
 ```
 
-Los tokens JWT incluyen el **rol del usuario** (`admin`, `receptionist`, `member`) en el payload. El frontend lee ese rol para renderizar las rutas y vistas correspondientes.
+Los tokens JWT incluyen el **rol del usuario** (`administrador`, `recepcionista`, `socio` — valores reales en español, ver `apps/users/models.py`) en el payload. El frontend lee ese rol para renderizar las rutas y vistas correspondientes.
 
 ---
 
-## ⚡ Comunicación en Tiempo Real
+## ⚡ Comunicación en Tiempo Real (diseñado — no implementado)
+
+> ⚠️ Esta sección describe el **diseño propuesto**. El backend real todavía no tiene Django Channels con un consumer activo: `core/asgi.py` define el ruteo WebSocket vacío (`URLRouter([])`). El frontend (`AforoMonitor.jsx`) simula la conexión solo en modo `DEV`. Ver [WebSockets y Aforo](WebSockets-y-Aforo) y [issue #34](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/34).
 
 Django Channels extiende Django para soportar conexiones WebSocket usando ASGI:
 
@@ -134,14 +142,14 @@ Django Channels extiende Django para soportar conexiones WebSocket usando ASGI:
 Browser ←──WebSocket──→ Django Channels (ASGI)
                               │
                               ▼
-                         OccupancyConsumer
+                         OccupancyConsumer (planeado)
                               │
                               ▼
                     Redis Channel Layer
                     (pub/sub de mensajes)
 ```
 
-Cuando alguien ingresa o sale del gimnasio (validación QR exitosa), el backend publica un evento en Redis. Todos los clientes suscritos al canal de aforo reciben la actualización sin necesidad de hacer polling.
+Cuando alguien ingresa o sale del gimnasio (validación QR exitosa), el diseño propone que el backend publique un evento en Redis para que todos los clientes suscritos al canal de aforo reciban la actualización sin polling. Esto está pendiente de implementación server-side.
 
 ---
 
@@ -168,23 +176,23 @@ El `backend` espera que `db`, `redis` y `mongo` estén **healthy** antes de arra
 <summary>Ver flujo completo de una request autenticada</summary>
 
 ```
-1. Usuario hace acción en el browser (ej: reservar una clase)
+1. Usuario hace acción en el browser (ej: inscribirse a una clase)
 
-2. React component llama al hook useClasses()
+2. React component llama al hook useClassAttendees() / useMutation()
 
-3. El hook usa TanStack Query para disparar:
-   POST /api/classes/{id}/reserve/
+3. TanStack Query dispara:
+   POST /api/classes/clases/<pk>/inscribir/
    Authorization: Bearer <jwt_token>
 
 4. Django recibe la request:
    a. Middleware valida el JWT → extrae user + rol
-   b. DRF ViewSet procesa la request
-   c. Permission class verifica que el rol tenga acceso
+   b. DRF ViewSet (@action inscribir) procesa la request
+   c. Permission class (IsSocio) verifica que el rol tenga acceso
    d. Serializer valida los datos de entrada
-   e. Service layer ejecuta la lógica de negocio
+   e. Service layer / lógica del ViewSet controla cupo y lista de espera
    f. ORM escribe en PostgreSQL
 
-5. Django responde 201 Created con los datos de la reserva
+5. Django responde 201 Created con los datos de la inscripción
 
 6. TanStack Query invalida el cache de clases
 

@@ -19,7 +19,7 @@ El proyecto adopta **Versionado Semántico (SemVer)** con el esquema `MAJOR.MINO
 
 > **Nota académica:** Mientras el proyecto se encuentre en desarrollo formativo, la versión `MAJOR` permanece en `0` (ej.: `v0.x.y`), indicando que la API aún no es estable.
 
-**Versión actual: v0.4.0**
+**Versión actual: v0.8.0**
 
 ### 1.1 Historial de versiones
 
@@ -29,6 +29,12 @@ El proyecto adopta **Versionado Semántico (SemVer)** con el esquema `MAJOR.MINO
 | v0.2.0 | Motor QR dinámico con anti-replay Redis | `feature/access-qr-engine` · PR #1 |
 | v0.3.0 | Autenticación Google OAuth + SPA + Design System | `feature/auth-google-oauth` · PR #2 |
 | v0.4.0 | Dashboard con vistas diferenciadas por rol | `feature/dashboard` · PR #10 |
+| v0.5.0 | Módulo Recepcionista y módulo Socio | `feature/recepcion` · PR #16, `feature/socio-credencial-qr` · PR #17, `feature/compat-recepcion-socio` · PR #25 |
+| v0.6.0 | Gestión de socios y membresías backend (15 endpoints, 78 tests) | `feature/socios-membresias` · PR #26 |
+| v0.7.0 | Hub de clases, creación y toma de asistencias | `feature/asistencia` · PR #36 |
+| v0.8.0 | Gestión de planes y clases (admin) — parcial, ver [#41](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/41) [#42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42) | `feature/membresias` · PR #40 |
+
+> En curso, sin versión asignada: auditoría de calidad backend+frontend (`feature/code-quality-audit`, sin PR aún).
 
 Ver el historial completo en [CHANGELOG](CHANGELOG).
 
@@ -45,22 +51,26 @@ Winnie-The-Gym/
 │   │   ├── users/              # Auth: User model, Google OAuth, JWT
 │   │   ├── access/             # Motor QR, anti-replay, logs de acceso
 │   │   ├── members/            # Socios: ciclo de vida, CRUD
-│   │   └── memberships/        # Planes y membresías
+│   │   ├── memberships/        # Planes y membresías
+│   │   └── classes/            # Clases grupales, inscripción y asistencia
 │   ├── core/                   # Settings, URLs, cliente MongoDB
 │   └── requirements/           # Dependencias Python (base/dev/test)
 ├── frontend/                   # React + Vite + TailwindCSS SPA
 │   ├── src/
-│   │   ├── components/         # Primitivos UI + layout + widgets de dashboard
-│   │   ├── pages/              # Componentes a nivel de ruta
-│   │   ├── stores/             # Estado Zustand (auth, theme)
-│   │   ├── services/           # Cliente Axios
-│   │   └── styles/             # Design tokens
+│   │   ├── components/         # ui/, layout/, routing/ (guards) + compuestos por dominio
+│   │   ├── pages/               # Componentes a nivel de ruta (sufijo `Page`)
+│   │   ├── hooks/                # Custom hooks + hooks/queries/ (TanStack Query)
+│   │   ├── stores/              # Estado Zustand (auth, theme)
+│   │   ├── services/            # Cliente Axios (api.js) + datos por dominio
+│   │   └── constants/            # Config compartida (disciplinas, nav icons)
 │   └── public/
 ├── .github/                    # CODEOWNERS, templates, workflows
-├── openspec/                   # Artefactos SDD (specs, diseños, tareas)
+├── openspec/                   # Artefactos SDD legacy (algunos cambios ahora usan Engram como artifact store)
 ├── docker-compose.yml          # Orquestación de servicios
 └── wiki/                       # Documentación (GitHub Wiki)
 ```
+
+> `apps/reports/` **no existe** todavía como app — es backlog puro (ver [issue #33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33)), no incluirlo en el árbol hasta que exista.
 
 ### 2.2 Componentes de infraestructura
 

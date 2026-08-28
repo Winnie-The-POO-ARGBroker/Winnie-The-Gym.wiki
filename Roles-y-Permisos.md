@@ -80,18 +80,20 @@ El socio es el miembro del gimnasio. Solo puede ver y gestionar su propia inform
 
 - **Credencial digital:** ver su QR personal para ingresar al gimnasio
 - **Mi membresía:** ver el plan activo, fecha de vencimiento y renovar
-- **Clases:** ver el calendario de clases disponibles (pendiente de implementación backend)
+- **Clases:** ver el calendario y las clases disponibles (backend implementado — `apps/classes`); inscripción vía `POST /api/classes/clases/<pk>/inscribir/`. Frontend socio (`ClasesPage`) aún no conecta a esta API real.
 - **Mi perfil:** ver y editar sus datos personales
 
 ### Permisos en la API
 
 | Endpoint | Método | Acceso |
 |---|---|---|
-| `/api/access/qr/generate/` | GET | ✅ (solo su propio QR) |
+| `/api/access/qr/generate/` | GET | ✅ (requiere solo estar autenticado — `IsAuthenticated`, no exclusivo de socio en el código actual) |
 | `/api/access/logs/` | GET | ✅ (solo sus propios logs) |
 | `/api/memberships/me/` | GET | ✅ (solo su membresía activa) |
 | `/api/memberships/me/renew/` | POST | ✅ |
 | `/api/auth/profile/` | GET, PATCH | ✅ (solo sus datos) |
+| `/api/classes/clases/` | GET | ✅ (lectura, `IsAuthenticated`) |
+| `/api/classes/clases/<pk>/inscribir/` | POST | ✅ (`IsSocio`) |
 | `/api/members/socios/` | GET (todos) | ❌ |
 | `/api/access/qr/scan/` | POST | ❌ |
 
@@ -113,6 +115,7 @@ El socio es el miembro del gimnasio. Solo puede ver y gestionar su propia inform
 | Ver logs de acceso (todos) | ✅ | ✅ | ❌ |
 | Ver propios logs de acceso | ❌ | ❌ | ✅ |
 | Ver aforo en tiempo real | ✅ | ✅ | ❌ |
+| Inscribirse/ver clases | ✅ (gestión completa) | ✅ (gestión de inscripciones) | ✅ (inscribirse — backend listo, frontend en mock) |
 | Generar reportes | ✅ | ❌ | ❌ |
 
 ---
@@ -129,19 +132,21 @@ Las clases de permiso están en `apps/access/permissions.py`:
 from rest_framework.permissions import BasePermission
 
 class IsReceptionistOrAdmin(BasePermission):
-    """Permite acceso a recepcionistas y administradores."""
+    """Permite acceso a recepcionistas, administradores, o staff/superuser de Django."""
     def has_permission(self, request, view):
-        return (
-            request.user.is_authenticated
-            and request.user.rol in ('administrador', 'recepcionista')
-        )
+        if not request.user or not request.user.is_authenticated:
+            return False
+        if request.user.is_staff or request.user.is_superuser:
+            return True
+        user_role = getattr(request.user, 'rol', None)
+        return user_role in ('administrador', 'recepcionista')
 
 class IsSocio(BasePermission):
-    """Permite acceso solo a socios con perfil completo."""
+    """Permite acceso solo a socios con perfil completo (registro Socio vinculado)."""
     def has_permission(self, request, view):
         return (
             request.user.is_authenticated
-            and request.user.rol == 'socio'
+            and getattr(request.user, 'rol', None) == 'socio'
             and hasattr(request.user, 'socio')
         )
 
@@ -150,9 +155,14 @@ class IsAdminOnly(BasePermission):
     def has_permission(self, request, view):
         return (
             request.user.is_authenticated
-            and (request.user.rol == 'administrador' or request.user.is_superuser)
+            and (
+                getattr(request.user, 'rol', None) == 'administrador'
+                or request.user.is_superuser
+            )
         )
 ```
+
+> Estas tres clases viven en `apps/access/permissions.py` pero se **reutilizan** desde `apps/members`, `apps/memberships` y `apps/classes` (import cruzado vía `from apps.access.permissions import ...`) — no hay un módulo de permisos separado por app.
 
 ```python
 # Uso en una vista
@@ -168,18 +178,18 @@ class QRScanView(APIView):
 
 ### En el Frontend (React)
 
-El rol viene en el payload del JWT. El `authStore` lo expone via el campo `user.rol`, y `ProtectedRoute` protege las rutas por rol:
+El rol viene en el payload del JWT. El hook `useAuth()` (`hooks/useAuth.js`, envuelve `authStore`) expone `user.rol`, y `ProtectedRoute` (`components/routing/ProtectedRoute.jsx`) protege las rutas por rol:
 
 ```javascript
-// stores/authStore.js
-const useAuthStore = create((set) => ({
+// stores/authStore.js (Zustand)
+const useAuthStore = create(persist((set) => ({
   user: null,
-  setAuth: (user, token) => {
-    set({ user, accessToken: token });
-  },
-}));
+  accessToken: null,
+  setAuth: (data) => set({ user: data.user, accessToken: data.access, refreshToken: data.refresh }),
+  clearAuth: () => set({ user: null, accessToken: null, refreshToken: null }),
+}), { name: 'auth-storage' }))
 
-// components/ProtectedRoute.jsx
+// components/routing/ProtectedRoute.jsx
 // Prop `roles` acepta array de roles permitidos
 <ProtectedRoute roles={['administrador']}>
   <AdminDashboard />
