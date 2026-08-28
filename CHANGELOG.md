@@ -6,6 +6,17 @@ Versionado según [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### En revisión — `feature/membresias` (PR #40, open)
+- Módulos de gestión de membresías, planes y clases según Figma
+
+### Pendiente de PR — `feature/code-quality-audit`
+- Auditoría de calidad backend: permisos, namespacing, service layer, convenciones de modelos, consolidación de tests (5 slices)
+- Auditoría de calidad frontend: guards de producción para mock data, `TopBar` con `backAction`, migración a TanStack Query, hook `useAuth()`, formularios RHF+Zod, tokens semánticos de color, limpieza de archivos duplicados/huérfanos, renombre `Screen` → `Page`
+
+---
+
 ## [0.7.0] — 2026-08-27
 **PR #36** · `feature/asistencia` → `develop` · @MagaBechis
 
