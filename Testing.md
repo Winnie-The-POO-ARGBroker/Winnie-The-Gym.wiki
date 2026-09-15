@@ -13,13 +13,13 @@ Esta página centraliza toda la documentación de calidad del proyecto, generada
 
 Documento formal con alcance, estrategia, criterios de aceptación/suspensión, roles (RACI), cronograma y riesgos:
 
-- [`docs/qa/plan-de-pruebas.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/docs/sprint3-vv-deliverables/docs/qa/plan-de-pruebas.md) *(en revisión en la rama `docs/sprint3-vv-deliverables`, se actualiza el link cuando se mergee a `develop`)*
+- [`docs/qa/plan-de-pruebas.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/plan-de-pruebas.md)
 
 ## Casos de Prueba
 
 Planilla con los casos de prueba (mínimo 5 por módulo), cubriendo acceso no autenticado, login, gestión de datos, persistencia en BD y funcionalidad propia del proyecto:
 
-- [`docs/qa/casos-de-prueba.csv`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/docs/sprint3-vv-deliverables/docs/qa/casos-de-prueba.csv) *(mismo estado: en la rama `docs/sprint3-vv-deliverables`)*
+- [`docs/qa/casos-de-prueba.csv`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/casos-de-prueba.csv)
 
 ## Bug Reports
 
