@@ -83,31 +83,36 @@ Archivo: `.github/ISSUE_TEMPLATE/feature.md` · Label: `feature`
 
 Archivo: `.github/ISSUE_TEMPLATE/bug_report.md` · Label: `bug`
 
-```markdown
-## Descripción del problema
-<!-- Qué está pasando que no debería pasar -->
+Estructura alineada al modelo oficial de reporte de bugs de la materia (Verificación y Validación).
 
-## Pasos para reproducirlo
+```markdown
+## Tema / Pantalla
+<!-- Nombre del tema o pantalla afectada -->
+
+## Ambiente de Testing
+- Sistema Operativo:
+- Navegador:
+- Versión:
+
+## Precondiciones
+<!-- Condiciones previas necesarias para reproducir el bug -->
+
+## Pasos para Reproducir
 1. 
 2. 
 3. 
 
-## Comportamiento esperado
-<!-- Qué debería pasar -->
+## Resultado Esperado
+<!-- Comportamiento esperado al realizar los pasos anteriores -->
 
-## Comportamiento actual
-<!-- Qué pasa en realidad -->
+## Resultado Obtenido
+<!-- Comportamiento real obtenido al realizar los pasos anteriores -->
 
-## Entorno
-- [ ] Local (Docker)
-- [ ] Producción
-
-## Screenshots / Logs
-<!-- Si aplica, agregar capturas o logs relevantes -->
-
-## Branch sugerida
-`fix/nombre-descriptivo`
+## Evidencia
+<!-- Adjuntar capturas de pantalla, videos o cualquier otra evidencia que respalde el reporte -->
 ```
+
+Ver también: [Testing](Testing) — plan de pruebas, casos de prueba y bugs reportados durante la actividad de V&V.
 
 ---
 
@@ -183,4 +188,5 @@ tipo(scope): descripción corta en presente
 
 - [Estrategia de Branching](Estrategia-de-Branching) — flujo completo de trabajo con Git
 - [Definition of Done](Definition-of-Done) — criterios de aceptación de tareas
+- [Testing](Testing) — plan de pruebas, casos de prueba y bugs reportados
 - [CHANGELOG](CHANGELOG) — historial de versiones

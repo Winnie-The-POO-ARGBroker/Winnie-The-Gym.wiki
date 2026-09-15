@@ -1,26 +1,27 @@
 <h1 align="center">📋 Product Backlog</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Estado-En%20Construcción-orange?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Estado-Activo-green?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Metodología-Scrum-6DB33F?style=for-the-badge" />
 </p>
 
-> ⚠️ Esta página está siendo redactada. Las user stories se irán documentando a medida que avancen los sprints del proyecto.
+## Backlog completo
 
----
+El Product Backlog con las 9 user stories (US01-US09), criterios de aceptación y priorización se gestiona en Google Sheets:
 
-## Secciones previstas
+**[Ver Product Backlog completo](https://docs.google.com/spreadsheets/d/1onKloONjYnpTIaqVm17SebVtSHzL0zYw0Bi27IpTlKU/edit)**
 
-- [ ] User stories de Gestión de Socios (rol Admin)
-- [ ] User stories de Membresías y Pagos (rol Admin)
-- [ ] User stories de Clases Grupales (rol Admin y Member)
-- [ ] User stories de Sistema QR (rol Receptionist y Member)
-- [ ] User stories de Dashboard y Reportes (rol Admin)
-- [ ] User stories de Autenticación (todos los roles)
-- [ ] Criterios de aceptación por historia
-- [ ] Priorización por valor de negocio
-- [ ] Estimaciones en puntos de historia
-- [ ] Mapa de historias por épica
+| Historia | Descripción | Prioridad |
+|---|---|---|
+| US01 | Login: autenticación local o Google OAuth según rol | Alta |
+| US02 | Planes de Membresía: alta/edición/baja de planes (Admin) | Alta |
+| US03 | Alta de Socios: registro y certificado médico (Recepcionista) | Alta |
+| US04 | Credencial Digital: QR de acceso, bloqueo si hay pago vencido | Alta |
+| US05 | Validación QR: escaneo y registro de asistencia (Recepcionista) | Alta |
+| US06 | Gestión de Clases: alta de clases y cupos (Admin) | Media |
+| US07 | Reservas de Clases: reserva/cancelación según cupo (Socio) | Media |
+| US08 | Aforo en tiempo real vía WebSocket | Media |
+| US09 | Reportes: exportación de analíticas en PDF/Excel | Baja |
 
 ---
 
