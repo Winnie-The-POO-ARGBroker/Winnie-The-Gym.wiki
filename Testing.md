@@ -27,8 +27,15 @@ Bugs documentados con el [template oficial](Templates-y-Convenciones#-bug-report
 
 - [Issues con label `bug`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues?q=is%3Aissue+label%3Abug)
 
-## Evidencia de Ejecución (Performance / No Funcional)
+## Evidencia de Ejecución
 
+**Backend (233 tests automatizados):**
+- [`docs/qa/evidence/backend-pytest-output.txt`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/evidence/backend-pytest-output.txt) — log real de la corrida (`233 passed`)
+
+**Frontend (5 casos manuales):**
+- [`docs/qa/evidence/frontend/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/docs/qa/evidence/frontend) — 18 capturas de pantalla + [manifiesto](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/evidence/frontend/README.md) que relaciona cada captura con su caso de prueba
+
+**Performance / No Funcional:**
 - [`docs/reports/rnf01-rnf06.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/reports/rnf01-rnf06.md) — mediciones de latencia y disponibilidad
 - [`backend/loadtests/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/backend/loadtests) — tests de carga con Locust
 
