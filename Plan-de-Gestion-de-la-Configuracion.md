@@ -19,7 +19,7 @@ El proyecto adopta **Versionado Semántico (SemVer)** con el esquema `MAJOR.MINO
 
 > **Nota académica:** Mientras el proyecto se encuentre en desarrollo formativo, la versión `MAJOR` permanece en `0` (ej.: `v0.x.y`), indicando que la API aún no es estable.
 
-**Versión actual: v0.8.0**
+**Versión actual: v0.10.0**
 
 ### 1.1 Historial de versiones
 
@@ -33,10 +33,10 @@ El proyecto adopta **Versionado Semántico (SemVer)** con el esquema `MAJOR.MINO
 | v0.6.0 | Gestión de socios y membresías backend (15 endpoints, 78 tests) | `feature/socios-membresias` · PR #26 |
 | v0.7.0 | Hub de clases, creación y toma de asistencias | `feature/asistencia` · PR #36 |
 | v0.8.0 | Gestión de planes y clases (admin) — parcial, ver [#41](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/41) [#42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42) | `feature/membresias` · PR #40 |
+| v0.9.0 | Auditoría de calidad backend+frontend: permisos, TextChoices, capa de servicios, guards, React Hook Form | `feature/code-quality-audit` · PR #43 |
+| v0.10.0 | **Cierre Sprint 3:** cobertura frontend 35%→82%, 693 tests nuevos, factory `renderWithProviders`, gates Vitest 68/70/65/68, fix staff-redirect, CI backend+frontend con servicio Mongo | `feature/sprint-close-full-operability` · PR #104 |
 
-> En curso, sin versión asignada: auditoría de calidad backend+frontend (`feature/code-quality-audit`, sin PR aún).
-
-Ver el historial completo en [CHANGELOG](CHANGELOG).
+> Ver el historial completo en [CHANGELOG](CHANGELOG).
 
 ---
 
@@ -82,6 +82,7 @@ Winnie-The-Gym/
 | API | Django 5 + DRF | Lógica de negocio, endpoints REST |
 | Frontend | React 18 + Vite | SPA con diseño basado en tokens |
 | Contenedores | Docker Compose | Orquestación local de todos los servicios |
+| Integración continua | GitHub Actions | CI con jobs backend (pytest + mongo service) y frontend (vitest + gates) |
 
 ---
 
@@ -126,6 +127,8 @@ feature/* o fix/*
 ```
 
 Ningún cambio llega a `main` sin pasar por `develop` y sin revisión aprobada.
+
+El CI de GitHub Actions valida automáticamente cada push a `develop`: corre pytest (backend) y Vitest con gates de cobertura (frontend). Ver [Arquitectura del Sistema](Arquitectura-del-Sistema#-ci-workflow) para el detalle del workflow.
 
 ---
 
