@@ -141,6 +141,27 @@ docker compose exec backend python manage.py shell
 docker compose exec backend python manage.py loaddata fixtures/initial_data.json
 ```
 
+### Datos de demo — seed_demo_users
+
+El comando `seed_data` crea 6 usuarios de demo con credenciales conocidas, listos para usar sin configuración adicional:
+
+```bash
+docker compose exec backend python manage.py seed_data
+```
+
+**Usuarios creados:**
+
+| Usuario | Email | Password | Rol | Estado |
+|---|---|---|---|---|
+| Admin | `admin@winniegym.com` | `admin1234` | administrador | activo |
+| Recepcionista | `recepcion@winniegym.com` | `recep1234` | recepcionista | activo |
+| Socio 1 | `socio1@winniegym.com` | `socio1234` | socio | activo, perfil completo |
+| Socio 2 | `socio2@winniegym.com` | `socio1234` | socio | activo, perfil completo |
+| Socio 3 | `socio3@winniegym.com` | `socio1234` | socio | activo, perfil completo |
+| Socio Pendiente | `socio.pendiente@winniegym.com` | `socio1234` | socio | `is_profile_complete=False` |
+
+> El usuario `socio.pendiente` sirve para probar el flujo de completar perfil (`/completar-perfil`) y el guard `CompleteProfileRoute`. Al loguearse, es redirigido a esa pantalla en lugar del dashboard.
+
 ### Base de datos
 
 ```bash
