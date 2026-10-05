@@ -4,6 +4,8 @@
   <img src="https://img.shields.io/badge/Backend-Django%205.0.6-092E20?style=for-the-badge&logo=django" />
   <img src="https://img.shields.io/badge/Frontend-React%20+%20Vite-61DAFB?style=for-the-badge&logo=react" />
   <img src="https://img.shields.io/badge/Infra-Docker%20Compose-2496ED?style=for-the-badge&logo=docker" />
+  <img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?style=for-the-badge&logo=github-actions" />
+  <img src="https://img.shields.io/badge/Versión-v0.10.0-purple?style=for-the-badge" />
 </p>
 
 ---
@@ -132,9 +134,9 @@ Los tokens JWT incluyen el **rol del usuario** (`administrador`, `recepcionista`
 
 ---
 
-## ⚡ Comunicación en Tiempo Real (diseñado — no implementado)
+## ⚡ Comunicación en Tiempo Real
 
-> ⚠️ Esta sección describe el **diseño propuesto**. El backend real todavía no tiene Django Channels con un consumer activo: `core/asgi.py` define el ruteo WebSocket vacío (`URLRouter([])`). El frontend (`AforoMonitor.jsx`) simula la conexión solo en modo `DEV`. Ver [WebSockets y Aforo](WebSockets-y-Aforo) y [issue #34](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/34).
+> ✅ **Implementado en v0.11.0** (PR #54). El backend tiene `apps.access.consumers.AforoConsumer` con auth JWT por query string. El frontend conecta al WebSocket real. Ver [WebSockets y Aforo](WebSockets-y-Aforo) para el detalle.
 
 Django Channels extiende Django para soportar conexiones WebSocket usando ASGI:
 
@@ -142,14 +144,15 @@ Django Channels extiende Django para soportar conexiones WebSocket usando ASGI:
 Browser ←──WebSocket──→ Django Channels (ASGI)
                               │
                               ▼
-                         OccupancyConsumer (planeado)
+                         AforoConsumer  ← implementado en apps/access/consumers.py
+                         Auth JWT por ?token=<jwt>
                               │
                               ▼
                     Redis Channel Layer
                     (pub/sub de mensajes)
 ```
 
-Cuando alguien ingresa o sale del gimnasio (validación QR exitosa), el diseño propone que el backend publique un evento en Redis para que todos los clientes suscritos al canal de aforo reciban la actualización sin polling. Esto está pendiente de implementación server-side.
+Cuando alguien ingresa o sale del gimnasio (validación QR exitosa), la signal `post_save` sobre `AccessLog` publica un evento al channel layer `aforo_updates`. El servicio `get_aforo_actual()` cachea el resultado 5 segundos en Redis.
 
 ---
 
@@ -167,6 +170,65 @@ services:
 ```
 
 El `backend` espera que `db`, `redis` y `mongo` estén **healthy** antes de arrancar (healthchecks configurados). Esto evita errores de conexión al iniciar por primera vez.
+
+---
+
+## ⚙️ CI Workflow (GitHub Actions) {#-ci-workflow}
+
+El CI corre en cada push y PR a `develop` y `main`. Está definido en `.github/workflows/`.
+
+### Jobs
+
+```
+┌─────────────────────────────────────────────────┐
+│              GitHub Actions CI                  │
+│                                                 │
+│  ┌──────────────────┐   ┌──────────────────┐   │
+│  │  backend-test    │   │  frontend-test   │   │
+│  │                  │   │                  │   │
+│  │ python:3.12      │   │ node:20          │   │
+│  │ pytest (233)     │   │ vitest --coverage │   │
+│  │ cobertura 95%    │   │ gates 68/70/65/68 │   │
+│  │                  │   │                  │   │
+│  │ services:        │   │                  │   │
+│  │  - postgres:16   │   │                  │   │
+│  │  - redis:7       │   │                  │   │
+│  │  - mongo:7 ←────────── requerido para   │   │
+│  │                  │     tests de audit   │   │
+│  └──────────────────┘   └──────────────────┘   │
+└─────────────────────────────────────────────────┘
+```
+
+### Configuración del job backend
+
+El job de backend hereda settings de `development`, mantiene `DEBUG=True` y levanta un servicio MongoDB para que los tests de auditoría puedan conectarse:
+
+```yaml
+# .github/workflows/ci.yml (extracto)
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    env:
+      DJANGO_SETTINGS_MODULE: core.settings.ci  # hereda de development
+      DEBUG: 'True'
+      MONGO_URI: mongodb://localhost:27017/
+    steps:
+      - run: pytest --cov=apps
+
+  frontend-test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm ci
+      - run: npm run coverage  # falla si gates 68/70/65/68 no se cumplen
+```
+
+> El servicio `mongo:7` en CI es necesario porque los tests de `apps/access` y `apps/common/audit` escriben en MongoDB. Sin él, los tests de logs de auditoría fallaban (corregido en Sprint 3 tras 3 rondas de fix de CI).
+
+Ver [Testing](Testing) para los comandos de cobertura y la descripción completa de los gates.
 
 ---
 
