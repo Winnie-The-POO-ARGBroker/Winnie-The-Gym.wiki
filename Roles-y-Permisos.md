@@ -13,6 +13,8 @@ El sistema implementa **control de acceso basado en roles (RBAC)**. Cada usuario
 
 Los tres roles del sistema son: `administrador`, `recepcionista`, `socio`.
 
+> El campo `is_profile_complete` del modelo `User` indica si el socio completó su registro inicial (nombre, DNI, teléfono, etc.). Los roles `administrador` y `recepcionista` siempre tienen `is_profile_complete=True` implícitamente — el guard `CompleteProfileRoute` los exime del redirect. Ver la sección de [Frontend](#en-el-frontend-react) para el detalle.
+
 ---
 
 ## Administrador
@@ -164,6 +166,24 @@ class IsAdminOnly(BasePermission):
 
 > Estas tres clases viven en `apps/access/permissions.py` pero se **reutilizan** desde `apps/members`, `apps/memberships` y `apps/classes` (import cruzado vía `from apps.access.permissions import ...`) — no hay un módulo de permisos separado por app.
 
+**`STAFF_ROLES`** es la constante que agrupa los roles con acceso de staff. Se usa para evitar repetir la lista en múltiples lugares:
+
+```python
+# apps/access/permissions.py
+
+STAFF_ROLES = ('administrador', 'recepcionista')
+
+class IsReceptionistOrAdmin(BasePermission):
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+        if request.user.is_staff or request.user.is_superuser:
+            return True
+        return getattr(request.user, 'rol', None) in STAFF_ROLES
+```
+
+> El fix del Sprint 3 (PR #104) usó `STAFF_ROLES` para resolver el bug crítico donde los roles de staff eran redirigidos forzosamente a `/completar-perfil`. Ahora `CompleteProfileView` y la lógica de redirect eximen a los roles en `STAFF_ROLES`.
+
 ```python
 # Uso en una vista
 from apps.access.permissions import IsReceptionistOrAdmin
@@ -205,5 +225,22 @@ const useAuthStore = create(persist((set) => ({
 ```
 
 El campo en el objeto `user` es `user.rol` (no `user.role`). Los valores son `'administrador'`, `'recepcionista'` y `'socio'` en español, tal como se almacenan en la base de datos.
+
+**Guard `CompleteProfileRoute`:** exige que el socio tenga `is_profile_complete=True` antes de acceder al dashboard. Los roles de staff (`administrador`, `recepcionista`) están exentos de este redirect:
+
+```jsx
+// components/routing/CompleteProfileRoute.jsx
+// Si el usuario es socio Y is_profile_complete es false, redirige a /completar-perfil.
+// Los roles de staff pasan siempre, independientemente de is_profile_complete.
+const STAFF_ROLES = ['administrador', 'recepcionista']
+
+function CompleteProfileRoute({ children }) {
+  const { user } = useAuth()
+  if (user && !STAFF_ROLES.includes(user.rol) && !user.is_profile_complete) {
+    return <Navigate to="/completar-perfil" replace />
+  }
+  return children
+}
+```
 
 > La verificación del rol en el frontend es **solo para UX** (mostrar/ocultar rutas). La autorización real siempre se verifica en el backend. Un usuario no puede acceder a datos que no le corresponden aunque manipule el frontend.
