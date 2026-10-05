@@ -7,8 +7,10 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Estado-En%20Desarrollo-blue?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Versión-v0.10.0-purple?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Metodología-Scrum-6DB33F?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Sprints-3%20semanas-purple?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Sprint-3%20cerrado-success?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Coverage%20Frontend-82%25-brightgreen?style=for-the-badge" />
 </p>
 
 ---
@@ -53,13 +55,16 @@ Winnie The Gym es una aplicación web centralizada que resuelve el problema de l
 | Feature | Descripción | Estado |
 |---|---|---|
 | Auth multi-rol JWT + Google OAuth | Login con email/password y Google, roles administrador/recepcionista/socio | ✅ Completado |
-| Gestión de socios (CRUD) | Alta, edición, baja suave, numeración S-00001 | ✅ Backend completado · 🔄 Frontend UI lista, conexión a API pendiente ([#29](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/29)) |
-| Membresías y pagos | Planes, membresías, expiración lazy, renovación self-service | ✅ Backend completado · 🔄 Frontend UI lista, conexión a API pendiente ([#41](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/41)) |
-| Acceso QR dinámico | Motor QR HMAC-SHA256, TTL 30s, anti-replay Redis, validación en < 2s | ✅ Motor implementado · 🔄 Frontend en modo demo (mock), conexión pendiente ([#27](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/27), [#28](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/28)) |
-| Logs de auditoría (MongoDB) | Registro asíncrono de cada intento de acceso | ✅ Completado |
-| Aforo en tiempo real (WebSocket) | Dashboard con ocupación en tiempo real | ⬜ Pendiente — sin consumer implementado (ruteo WS vacío en `core/asgi.py`); frontend solo simula en modo DEV ([#34](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/34)) |
-| Clases grupales | Agenda, cupo, inscripción con control de aforo | ✅ Backend completado (`apps/classes`: modelos `Clase`/`InscripcionClase`) · ✅ Frontend admin completado (calendario, alta, asistencia) · 🔄 Falta acción de cancelar inscripción ([#42](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/42)) |
-| Reportes PDF/CSV | Exportación de datos de socios, ingresos y asistencia | ⬜ Pendiente — `apps/reports` no existe todavía ([#33](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues/33)) |
+| Registro público de socios | Página `/register` para alta de socios, email de activación | ✅ Completado |
+| Gestión de socios (CRUD) | Alta, edición, baja suave, numeración S-00001, detalle de socio | ✅ Completado |
+| Membresías y pagos | Planes, membresías, expiración lazy, renovación self-service, historial de pagos, MercadoPago Checkout Pro | ✅ Completado |
+| Acceso QR dinámico | Motor QR HMAC-SHA256, TTL 30s, anti-replay Redis, validación en < 2s | ✅ Completado |
+| Logs de auditoría (MongoDB) | Registro asíncrono de cada intento de acceso, trail completo | ✅ Completado |
+| Aforo en tiempo real (WebSocket) | `AforoConsumer` con auth JWT, broadcast automático por signal, caché Redis 5s | ✅ Completado (v0.11.0) |
+| Clases grupales | Agenda, cupo, inscripción, asistencia, cancelación con promoción de lista de espera | ✅ Backend completado · ✅ Frontend admin completado |
+| Certificado médico | Upload self-service (PDF/JPG/PNG, máx 5 MB), validación y persistencia | ✅ Completado |
+| Reportes PDF/CSV/XLSX | Exportación de morosidad, facturación y asistencia | ✅ Completado (`apps/reports`) |
+| CI automatizado | GitHub Actions: pytest (backend + mongo service) + Vitest con gates 68/70/65/68 | ✅ Completado (Sprint 3) |
 
 ---
 
@@ -102,7 +107,7 @@ docker compose up
 | [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion) | Versionado, componentes, baseline y control de cambios |
 | [CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
 | [Templates y Convenciones](Templates-y-Convenciones) | Templates de PR e Issues, convenciones de commits y nomenclatura |
-| [Testing](Testing) | Plan de pruebas, casos de prueba y bugs reportados (V&V) |
+| [Testing](Testing) | Cobertura, gates (68/70/65/68), patrón factory, comandos y evidencia de ejecución |
 
 ---
 
