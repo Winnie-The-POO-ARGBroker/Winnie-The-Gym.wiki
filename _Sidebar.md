@@ -14,6 +14,7 @@
 - [Sistema QR](Sistema-QR)
 - [WebSockets y Aforo](WebSockets-y-Aforo)
 - [API Reference](API-Reference)
+- [Accesibilidad — Alto Contraste](Accesibilidad-Alto-Contraste)
 
 **📋 Gestión**
 - [Product Backlog](Product-Backlog)
