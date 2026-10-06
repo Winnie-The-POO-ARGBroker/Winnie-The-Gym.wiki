@@ -108,6 +108,7 @@ docker compose up
 | [CHANGELOG](CHANGELOG) | Historial de versiones y cambios significativos |
 | [Templates y Convenciones](Templates-y-Convenciones) | Templates de PR e Issues, convenciones de commits y nomenclatura |
 | [Testing](Testing) | Cobertura, gates (68/70/65/68), patrón factory, comandos y evidencia de ejecución |
+| [Accesibilidad — Alto Contraste](Accesibilidad-Alto-Contraste) | RNF07: audit WCAG, modo alto contraste para credencial QR en exteriores |
 
 ---
 
