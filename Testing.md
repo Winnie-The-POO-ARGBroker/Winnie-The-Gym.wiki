@@ -1,214 +1,105 @@
-<h1 align="center">🧪 Testing — Verificación y Validación</h1>
+# Testing — Estrategia, ejecución y resultados
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Sprint-3-blue?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Actividad-V%26V-orange?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Backend-233%20tests-green?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Frontend-82%25%20coverage-brightgreen?style=for-the-badge" />
-</p>
+> Última actualización: 2026-10-16 (cierre Sprint 4).
 
-Esta página centraliza toda la documentación de calidad del proyecto, generada durante la actividad de Verificación y Validación (Sprint 3).
+**Documentos y evidencia**
 
----
+- Plan de Pruebas: [`docs/qa/plan-de-pruebas.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/plan-de-pruebas.md)
+- Planilla de casos de prueba (Google Sheets, una pestaña por módulo): https://docs.google.com/spreadsheets/d/1Oa1nqPkpquF49ghepLkKtoCiYtFY96BJ/edit
+- Matriz de trazabilidad: [`docs/qa/matriz-de-trazabilidad.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/matriz-de-trazabilidad.md)
+- Reportes de bugs: [`docs/qa/bug-reports.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/bug-reports.md)
+- Informe de accesibilidad WCAG 2.2 AA: [`docs/qa/informe-accesibilidad-wcag-2.2-AA.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/informe-accesibilidad-wcag-2.2-AA.md)
+- Evidencia: [`docs/qa/evidence/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/docs/qa/evidence) y [`tests/api/reports/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/tests/api/reports)
 
-## Resumen de Cobertura (post-Sprint 3)
+## 1. Estrategia por capas
 
-| Capa | Tests / Métrica | Estado |
-|---|---|---|
-| Backend (pytest) | 233 tests, 0 fallas | ✅ |
-| Backend cobertura | ~95% | ✅ |
-| Frontend (Vitest) | 693 tests nuevos en Sprint 3 | ✅ |
-| Frontend cobertura | 82% (subió desde 35%) | ✅ |
+| Capa | Herramienta | Alcance | Estado al cierre del Sprint 4 |
+|---|---|---|---|
+| **Backend (unit e integración)** | pytest + pytest-django | Modelos, serializers, endpoints DRF con base real | 615 tests recolectados, 9 apps |
+| **Frontend (unit e integración)** | Vitest + React Testing Library | Componentes, hooks, servicios y páginas | 1060 casos en 139 archivos |
+| **API (caja negra)** | Postman v2.1 + Newman | Auth, Planes y Socios: flujo completo y pruebas negativas | 13 requests, 40 aserciones |
+| **E2E** | Playwright Test (TypeScript, Page Object Model) | Autenticación, CRUD de planes, flujo de socio | 17 tests: 9 pasan, 3 fallan, 5 `fixme` |
+| **Accesibilidad** | axe-core + Lighthouse | WCAG 2.2 AA en 14 pantallas de los 4 roles | Ver sección 4 |
+| **Manual** | Casos en la planilla | Flujos de UI y casos de los bugs | Ver el Sheet |
 
----
-
-## Gates de Cobertura Frontend (Vitest)
-
-Los umbrales de cobertura están configurados en `frontend/vite.config.js` y se aplican automáticamente en el CI. El PR **falla** si la cobertura cae por debajo de estos valores:
-
-```js
-// vite.config.js — coverage thresholds
-coverage: {
-  thresholds: {
-    lines:      68,
-    functions:  70,
-    branches:   65,
-    statements: 68,
-  }
-}
-```
-
-| Métrica | Umbral mínimo |
-|---|---|
-| Lines | 68% |
-| Functions | 70% |
-| Branches | 65% |
-| Statements | 68% |
-
-> Estos gates se establecieron en el cierre del Sprint 3 (PR #104). La cobertura real al momento del cierre fue **82%** en líneas.
-
----
-
-## Patrón Factory de Tests (test-utils)
-
-El frontend usa un factory compartido que provee contexto completo a cada test, evitando boilerplate repetido:
-
-```js
-// frontend/src/test-utils/index.jsx
-
-import { render } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
-import { useAuthStore } from '../stores/authStore'
-
-/**
- * Renderiza un componente con todos los providers necesarios:
- * QueryClient limpio, MemoryRouter con initialEntries, y authStore seedeado.
- */
-export function renderWithProviders(ui, { route = '/', authUser = null } = {}) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
-
-  if (authUser) {
-    seedAuthStore(authUser)
-  }
-
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        {ui}
-      </MemoryRouter>
-    </QueryClientProvider>
-  )
-}
-
-/**
- * Siembra el authStore con un usuario de prueba.
- * @param {object} user - { rol, is_profile_complete, ... }
- */
-export function seedAuthStore(user) {
-  useAuthStore.setState({
-    user,
-    accessToken: 'test-token',
-  })
-}
-```
-
-**Uso en un test:**
-
-```js
-import { renderWithProviders } from '../../test-utils'
-import { screen } from '@testing-library/react'
-import AdminDashboard from '../AdminDashboard'
-
-test('muestra el dashboard para admin', () => {
-  renderWithProviders(<AdminDashboard />, {
-    route: '/dashboard',
-    authUser: { rol: 'administrador', is_profile_complete: true },
-  })
-  expect(screen.getByText(/dashboard/i)).toBeInTheDocument()
-})
-```
-
----
-
-## Comandos de Testing
+## 2. Cómo ejecutar
 
 ### Backend
 
 ```bash
-# Correr todos los tests (dentro del contenedor)
-docker compose exec backend pytest
-
-# Con cobertura
-docker compose exec backend pytest --cov=apps --cov-report=term-missing
-
-# Solo una app
-docker compose exec backend pytest apps/users/
-
-# Modo verbose
-docker compose exec backend pytest -v
+docker compose exec backend pytest --cov=apps --cov-report=term
 ```
+
+Gate de cobertura en CI: `--cov-fail-under=80`.
 
 ### Frontend
 
 ```bash
-# Correr tests en modo watch (desarrollo)
-cd frontend
-npm test
-
-# Cobertura completa (aplica gates)
-npm run coverage
-
-# Modo CI (sin watch, falla si gates no se cumplen)
-npm run test:ci
+docker compose exec frontend npx vitest run --coverage
 ```
 
-> `npm run coverage` ejecuta Vitest con `--coverage` y verifica los umbrales definidos en `vite.config.js`. Si algún umbral no se cumple, el proceso termina con exit code 1.
+Umbrales en `frontend/vite.config.js`: Lines 65 %, Statements 65 %, Branches 60 %, Functions 55 %.
 
----
+### API con Newman
 
-## Workflow CI — Testing Automatizado
+Con el backend levantado y los usuarios de `seed_demo_users`:
 
-El CI corre en GitHub Actions en cada push/PR a `develop` y `main`. Ver [Arquitectura del Sistema](Arquitectura-del-Sistema#-ci-workflow) para la referencia completa.
+```bash
+npx newman run tests/api/coleccion.json -e tests/api/entorno.local.json \
+  -r cli,htmlextra,junit \
+  --reporter-htmlextra-export tests/api/reports/newman.html \
+  --reporter-htmlextra-skipSensitiveData --reporter-htmlextra-skipHeaders \
+  --reporter-junit-export tests/api/reports/newman.xml
+```
 
-**Jobs relevantes:**
-- `backend-test`: corre pytest con servicio MongoDB adjunto (`mongo:7`)
-- `frontend-test`: corre Vitest con gates de cobertura
-- Ambos jobs deben pasar para que el PR sea mergeable
+`skipSensitiveData` y `skipHeaders` evitan que el reporte incluya tokens y contraseñas.
 
----
+### E2E con Playwright
 
-## Plan de Pruebas
+```bash
+cd e2e && npm ci && npx playwright install chromium
+E2E_ADMIN_PASS=<clave del seed> npx playwright test
+```
 
-Documento formal con alcance, estrategia, criterios de aceptación/suspensión, roles (RACI), cronograma y riesgos:
+### Accesibilidad
 
-- [`Documento Plan de Pruebas`](https://docs.google.com/document/d/1At3ucLy3p5pw6atbq4_2ImLqgcxJRfqk7DO8pQEpD9I/edit?tab=t.0)
+```bash
+DEMO_USER_PASSWORD=<clave del seed> node frontend/scripts/audit-accessibility.mjs
+```
 
-## Casos de Prueba
+Genera `docs/qa/evidence/accesibilidad/axe-report.json` y sale con código 1 si hay violaciones críticas o serias.
 
-Planilla con los casos de prueba (mínimo 5 por módulo), cubriendo acceso no autenticado, login, gestión de datos, persistencia en BD y funcionalidad propia del proyecto:
+## 3. Resultados — cierre Sprint 4
 
-- [`Casos de Prueba`](https://docs.google.com/spreadsheets/d/1Oa1nqPkpquF49ghepLkKtoCiYtFY96BJ/edit?gid=371571479#gid=371571479)
+| Suite | Resultado (16/10/2026) | Evidencia |
+|---|---|---|
+| Backend | 615 recolectados, **614 passed, 1 failed**. Cobertura 92,79 % | `docs/qa/evidence/backend-pytest-output-2026-10-16.txt` |
+| Frontend | Última corrida reportada en el PR #355: 1047 pasan y 1 falla (`agenda.test.js`, falla igual en `develop`) | PR #355, `vitest-output-2026-10-13.txt` |
+| API (Newman) | 13 requests, 40 aserciones, **0 fallas** | `tests/api/reports/newman.html` y `newman.xml` |
+| E2E (Playwright) | **9 pasan, 3 fallan, 5 `fixme`**. Las fallas son selectores frágiles y etiquetas de formulario sin asociar | `e2e/evidence/` |
 
-## Bug Reports
+El test de backend que falla depende de Celery en modo eager; se registra como defecto de bajo impacto. En E2E, las fallas están documentadas y su corrección queda para el Sprint 5.
 
-Bugs documentados con el [template oficial](Templates-y-Convenciones#-bug-report) durante el desarrollo y la actividad de V&V:
+## 4. Accesibilidad
 
-- [Issues con label `bug`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/issues?q=is%3Aissue+label%3Abug)
+| Métrica | Antes de #355 | Después de #355 |
+|---|:---:|:---:|
+| Violaciones axe (14 pantallas) | 18 | 11 |
+| Críticas | 4 | 0 |
+| Serias | 14 | 11 |
+| Lighthouse `/login` | 95 | 100 |
+| Lighthouse `/registro` | 95 | 100 |
 
-## Evidencia de Ejecución
+Los issues #345 a #353 se cerraron con el PR #355. Queda un problema de `color-contrast` en el layout compartido de las pantallas autenticadas, para el Sprint 5. Detalle en el informe de accesibilidad.
 
-**Backend (233 tests automatizados):**
-- [`docs/qa/evidence/backend-pytest-output.txt`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/evidence/backend-pytest-output.txt) — log real de la corrida (`233 passed`)
+## 5. Bugs y trazabilidad
 
-**Frontend (cobertura 82%):**
-- [`docs/qa/evidence/frontend/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/docs/qa/evidence/frontend) — 18 capturas de pantalla + [manifiesto](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/qa/evidence/frontend/README.md) que relaciona cada captura con su caso de prueba
+Los defectos se cargan como Issues con la plantilla `bug_report.md`: Sprint 3 (#78 a #85, cerrados) y Sprint 4 (reportes en `docs/qa/bug-reports.md`, con capturas en `docs/qa/evidence/bugs/`). La matriz de trazabilidad relaciona cada historia de usuario con sus casos, sus tests automatizados, el resultado y el bug asociado.
 
-**Performance / No Funcional:**
-- [`docs/reports/rnf01-rnf06.md`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/blob/develop/docs/reports/rnf01-rnf06.md) — mediciones de latencia y disponibilidad
-- [`backend/loadtests/`](https://github.com/Winnie-The-POO-ARGBroker/Winnie-The-Gym/tree/develop/backend/loadtests) — tests de carga con Locust
+## 6. CI y brechas conocidas
 
-## Walkthrough SDD
+El workflow `.github/workflows/ci.yml` corre backend, frontend, build y Vercel preview en cada PR.
 
-El walkthrough del ciclo SDD completo (24 screenshots) fue documentado en el addendum del plan de pruebas durante el Sprint 3. Cubre el flujo integral de usuario desde login hasta validación QR, incluyendo estados de perfil incompleto y redirección por rol.
-
-- Addendum disponible en el mismo documento del Plan de Pruebas (pestaña "Addendum SDD")
-
-## Seguimiento (Kanban)
-
-El [Sprint Board](https://github.com/orgs/Winnie-The-POO-ARGBroker/projects/7) incluye la columna **Testing (QA)** para ítems en validación.
-
-## Product Backlog
-
-Las user stories que definen el alcance de las pruebas están en el [Product Backlog](Product-Backlog).
-
----
-
-## Ver también
-
-- [Arquitectura del Sistema](Arquitectura-del-Sistema) — CI workflow con gates
-- [Templates y Convenciones](Templates-y-Convenciones) — template de bug report
-- [Definition of Done](Definition-of-Done)
-- [Plan de Gestión de la Configuración](Plan-de-Gestion-de-la-Configuracion)
+- Newman, Playwright y axe **no corren todavía en el CI**; se ejecutan a mano. Está planificado para el Sprint 5.
+- Hay tests de frontend excluidos temporalmente por cuelgues de workers en CI (`ScannerPanel`, `AforoMonitorPage`, `AccesoTerminal`, `AdminUsuariosPage`, `HistorialPagosPage`). Su alcance se cubre con casos manuales.
+- La suite E2E es de apoyo hasta estabilizar los selectores.

@@ -10,6 +10,9 @@
 - [Módulos](Modulos-del-Sistema)
 - [Roles y Permisos](Roles-y-Permisos)
 
+**🧪 Calidad**
+- [Testing](Testing)
+
 **⚙️ Features**
 - [Sistema QR](Sistema-QR)
 - [WebSockets y Aforo](WebSockets-y-Aforo)
