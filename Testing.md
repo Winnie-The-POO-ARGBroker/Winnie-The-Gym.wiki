@@ -134,3 +134,11 @@ El workflow `.github/workflows/ci.yml` corre backend, frontend, build y Vercel p
 - Newman, Playwright y axe **no corren todavía en el CI**; se ejecutan a mano. Está planificado para el Sprint 5.
 - Hay tests de frontend excluidos temporalmente por cuelgues de workers en CI (`ScannerPanel`, `AforoMonitorPage`, `AccesoTerminal`, `AdminUsuariosPage`, `HistorialPagosPage`). Su alcance se cubre con casos manuales.
 - Los 6 casos E2E en `fixme` requieren servicios externos y quedan para el Sprint 5.
+
+## 9. Links Entregas
+Dejamos los links del poster y del ABP: 
+
+| Documento | Link |
+|---|---|
+| Poster | [`link`](https://canva.link/4td9acomk8pzf9g) |
+| ABP | [`link`](https://docs.google.com/document/d/1At3ucLy3p5pw6atbq4_2ImLqgcxJRfqk7DO8pQEpD9I/edit?tab=t.0) |
